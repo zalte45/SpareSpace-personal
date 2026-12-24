@@ -1,12 +1,12 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
+import { useSelector } from 'react-redux';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronLeft } from 'lucide-react';
 
 const Menu = (props) => {
     const [activeIndex, setActiveIndex] = useState(0);
-
-
     const [hoveredIndex, setHoveredIndex] = useState(null);
+    const unreadMessages = useSelector((state) => state.message?.totalUnreadCount || 0);
 
 
 
@@ -339,7 +339,7 @@ const Menu = (props) => {
                             whileHover={{ scale: 1.1 }}
                             whileTap={{ scale: 0.95 }}
                             transition={{ type: "spring", stiffness: 400, damping: 30 }}
-                            className="shrink-0 flex items-center justify-center"
+                            className="shrink-0 flex items-center justify-center relative"
                         >
                             <lord-icon
                                 src="https://cdn.lordicon.com/hcvnitxv.json"
@@ -348,6 +348,9 @@ const Menu = (props) => {
                                 colors="primary:#000000,secondary:#000000"
                                 style={{ width: "25px", height: "25px", flexShrink: 0 }}>
                             </lord-icon>
+                            {props.isCollapsed && unreadMessages > 0 && (
+                                <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-[#2B7FFF] ring-2 ring-white" />
+                            )}
                         </motion.div>
                         <AnimatePresence mode="popLayout">
                             {!props.isCollapsed && (
@@ -357,9 +360,14 @@ const Menu = (props) => {
                                     animate={{ opacity: 1, x: 0 }}
                                     exit={{ opacity: 0, x: -10 }}
                                     transition={{ type: "spring", stiffness: 400, damping: 30 }}
-                                    className='menu-text whitespace-nowrap overflow-hidden'
+                                    className='menu-text whitespace-nowrap overflow-hidden flex-1 flex items-center justify-between gap-2'
                                 >
-                                    Messages
+                                    <span>Messages</span>
+                                    {unreadMessages > 0 && (
+                                        <span className="min-w-[18px] h-[18px] px-1.5 rounded-full bg-[#2B7FFF] text-white text-[10px] font-bold flex items-center justify-center">
+                                            {unreadMessages > 99 ? "99+" : unreadMessages}
+                                        </span>
+                                    )}
                                 </motion.div>
                             )}
                         </AnimatePresence>

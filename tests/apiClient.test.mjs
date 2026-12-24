@@ -399,8 +399,26 @@ describe("Central API Client & Refresh Architecture", () => {
 
     // messageApi
     await messageApi.getConversations();
-    assert.equal(recordedCalls[recordedCalls.length - 1].url, `${BASE_URL}/message`);
+    assert.equal(recordedCalls[recordedCalls.length - 1].url, `${BASE_URL}/conversation`);
     assert.equal(recordedCalls[recordedCalls.length - 1].method, "GET");
+
+    await messageApi.createOrGetConversation("listing-123");
+    assert.equal(recordedCalls[recordedCalls.length - 1].url, `${BASE_URL}/conversation`);
+    assert.equal(recordedCalls[recordedCalls.length - 1].method, "POST");
+    assert.equal(recordedCalls[recordedCalls.length - 1].body, JSON.stringify({ listingId: "listing-123" }));
+
+    await messageApi.getMessages("conv-1", { limit: 20, cursor: "msg-9" });
+    assert.equal(recordedCalls[recordedCalls.length - 1].url, `${BASE_URL}/conversation/conv-1/messages?limit=20&cursor=msg-9`);
+    assert.equal(recordedCalls[recordedCalls.length - 1].method, "GET");
+
+    await messageApi.sendMessage({ conversationId: "conv-1", content: "Hello!" });
+    assert.equal(recordedCalls[recordedCalls.length - 1].url, `${BASE_URL}/conversation/conv-1/message`);
+    assert.equal(recordedCalls[recordedCalls.length - 1].method, "POST");
+    assert.equal(recordedCalls[recordedCalls.length - 1].body, JSON.stringify({ data: "Hello!" }));
+
+    await messageApi.markConversationRead("conv-1");
+    assert.equal(recordedCalls[recordedCalls.length - 1].url, `${BASE_URL}/conversation/conv-1/read`);
+    assert.equal(recordedCalls[recordedCalls.length - 1].method, "PATCH");
 
     // notificationApi
     await notificationApi.markNotificationAsRead("n123");

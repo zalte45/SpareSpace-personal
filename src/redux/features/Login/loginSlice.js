@@ -1,5 +1,5 @@
 import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
-import authApi from "../../../api/authApi";
+import authApi from "../../../api/authApi.js";
 
 // Async thunks for auth workflows
 export const registerUser = createAsyncThunk(

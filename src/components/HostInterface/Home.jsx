@@ -33,7 +33,7 @@ const Home = () => {
                 >
                     <Menu isCollapsed={isCollapsed} setIsCollapsed={setIsCollapsed} ActivePage={ActivePage} setActivePage={setActivePage} />
                 </motion.div>
-                <div className='flex-1 h-screen '>
+                <div className='flex-1 h-screen min-w-0 overflow-hidden'>
                     {ActivePage === "DashBoard" && <DashBoard ActivePage={ActivePage} setActivePage={setActivePage} />}
                     {ActivePage === "Booking" && <Booking />}
                     {ActivePage === "Profile" && <Profile />}

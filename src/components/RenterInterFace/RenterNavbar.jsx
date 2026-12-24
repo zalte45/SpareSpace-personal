@@ -26,6 +26,9 @@ const RenterNavbar = () => {
   const unreadNotifications = useSelector(
     (state) => state.notification?.unreadCount || 0
   );
+  const unreadMessages = useSelector(
+    (state) => state.message?.totalUnreadCount || 0
+  );
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [userDropdownOpen, setUserDropdownOpen] = useState(false);
@@ -68,6 +71,7 @@ const RenterNavbar = () => {
           <nav className="hidden md:flex items-center gap-1">
             {navLinks.map((link) => {
               const Icon = link.icon;
+              const showUnread = link.path === "/messages" && isLoggedIn && unreadMessages > 0;
               return (
                 <Link
                   key={link.path}
@@ -79,7 +83,12 @@ const RenterNavbar = () => {
                   }`}
                 >
                   <Icon size={17} />
-                  {link.label}
+                  <span>{link.label}</span>
+                  {showUnread && (
+                    <span className="min-w-[18px] h-[18px] px-1.5 rounded-full bg-[#2B7FFF] text-white text-[10px] font-bold flex items-center justify-center">
+                      {unreadMessages > 99 ? "99+" : unreadMessages}
+                    </span>
+                  )}
                 </Link>
               );
             })}
@@ -213,19 +222,27 @@ const RenterNavbar = () => {
         <div className="md:hidden border-t border-gray-200 bg-white px-4 pt-2 pb-6 space-y-3">
           {navLinks.map((link) => {
             const Icon = link.icon;
+            const showUnread = link.path === "/messages" && isLoggedIn && unreadMessages > 0;
             return (
               <Link
                 key={link.path}
                 to={link.path}
                 onClick={() => setMobileMenuOpen(false)}
-                className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-base font-medium ${
+                className={`flex items-center justify-between px-3 py-2.5 rounded-xl text-base font-medium ${
                   isActive(link.path)
                     ? "bg-[#E9F2FF] text-[#2B7FFF]"
                     : "text-gray-700 hover:bg-gray-100"
                 }`}
               >
-                <Icon size={20} />
-                {link.label}
+                <span className="flex items-center gap-3">
+                  <Icon size={20} />
+                  {link.label}
+                </span>
+                {showUnread && (
+                  <span className="min-w-[20px] h-[20px] px-1.5 rounded-full bg-[#2B7FFF] text-white text-xs font-bold flex items-center justify-center">
+                    {unreadMessages > 99 ? "99+" : unreadMessages}
+                  </span>
+                )}
               </Link>
             );
           })}

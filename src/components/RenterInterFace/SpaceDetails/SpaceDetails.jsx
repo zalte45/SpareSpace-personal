@@ -32,6 +32,7 @@ const SpaceDetails = () => {
     (state) => state.listing
   );
   const isLoggedIn = useSelector((state) => state.user?.isLoggedIn);
+  const currentUserId = useSelector((state) => state.loginInfo?.id);
 
   const [reportModalOpen, setReportModalOpen] = useState(false);
 
@@ -74,14 +75,19 @@ const SpaceDetails = () => {
 
   const listing = selectedListing;
   const owner = listing.owner || {};
+  const resolvedListingId = listing.id || listing._id;
+  const resolvedOwnerId = typeof owner === "object" ? owner.id || owner._id : owner;
+  const isOwnListing = Boolean(
+    isLoggedIn && currentUserId && resolvedOwnerId && currentUserId === resolvedOwnerId
+  );
 
   const handleMessageHost = () => {
     if (!isLoggedIn) {
-      alert("Please sign in to message the host.");
       navigate("/SignIn-Up");
       return;
     }
-    navigate(`/messages?hostId=${owner._id || owner}&listingId=${listing._id}`);
+    if (isOwnListing) return;
+    navigate(`/messages?listingId=${resolvedListingId}`);
   };
 
   return (
@@ -226,13 +232,19 @@ const SpaceDetails = () => {
                 </div>
               </div>
 
-              <button
-                onClick={handleMessageHost}
-                className="inline-flex items-center gap-2 px-4 py-2.5 border border-gray-200 hover:border-[#2B7FFF] text-gray-800 hover:text-[#2B7FFF] rounded-2xl font-semibold text-xs transition-all cursor-pointer"
-              >
-                <MessageSquare size={16} />
-                Message Host
-              </button>
+              {isOwnListing ? (
+                <span className="inline-flex items-center gap-2 px-4 py-2.5 bg-gray-50 border border-gray-200 text-gray-500 rounded-2xl font-semibold text-xs">
+                  Your Listing
+                </span>
+              ) : (
+                <button
+                  onClick={handleMessageHost}
+                  className="inline-flex items-center gap-2 px-4 py-2.5 border border-gray-200 hover:border-[#2B7FFF] text-gray-800 hover:text-[#2B7FFF] rounded-2xl font-semibold text-xs transition-all cursor-pointer"
+                >
+                  <MessageSquare size={16} />
+                  Message Host
+                </button>
+              )}
             </div>
           </div>
 

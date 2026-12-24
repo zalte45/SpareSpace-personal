@@ -87,7 +87,12 @@ const BookingDetails = () => {
   };
 
   const handleMessageHost = () => {
-    navigate(`/messages?hostId=${host._id || host}&listingId=${listing._id}`);
+    const resolvedListingId = listing.id || listing._id;
+    if (!resolvedListingId) {
+      navigate("/messages");
+      return;
+    }
+    navigate(`/messages?listingId=${resolvedListingId}`);
   };
 
   return (

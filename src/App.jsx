@@ -9,6 +9,7 @@ import {
 import { Audio } from "react-loader-spinner";
 import { useDispatch, useSelector } from "react-redux";
 import { restoreSession } from "./redux/features/Login/loginSlice";
+import { useChatSocket } from "./hooks/useChatSocket";
 
 // Existing Components
 import Dashboard from "./components/Landing-Page/Dashboard";
@@ -43,6 +44,9 @@ function App() {
   const dispatch = useDispatch();
   const isLoggedIn = useSelector((state) => state.user.isLoggedIn);
   const [loading, setLoading] = useState(true);
+
+  // Manage authenticated Socket.IO lifecycle globally across Renter & Host routes
+  useChatSocket();
 
   useEffect(() => {
     // Restore session on application startup through centralized architecture
