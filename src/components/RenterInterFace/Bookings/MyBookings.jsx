@@ -160,7 +160,7 @@ const MyBookings = () => {
                     <div className="flex items-center gap-2">
                       {getStatusBadge(b.bookingStatus)}
                       <span className="text-xs text-gray-400 font-mono">
-                        ID: {b._id ? b._id.substring(0, 8) : "N/A"}
+                        ID: {b.id != null ? String(b.id).substring(0, 8) : "N/A"}
                       </span>
                     </div>
 
