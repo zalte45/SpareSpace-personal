@@ -130,7 +130,7 @@ const Page3 = ({ ActivePage, setActivePage, progress, setProgress, formData, han
       animate="visible"
       className="h-full overflow-y-auto bg-[#FBFDFE] text-slate-800 font-sans selection:bg-[#2B7FFF]/10 selection:text-[#2B7FFF] scrollbar-thin"
     >
-      <div className="max-w-7xl mx-auto px-6 py-8 space-y-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-5 sm:py-8 space-y-6 sm:space-y-8">
 
         {/* 1. PAGE HEADER */}
         <motion.header variants={headerVariants} className="space-y-4">
@@ -268,8 +268,8 @@ const Page3 = ({ ActivePage, setActivePage, progress, setProgress, formData, han
                         onChange={handleInputChange}
                         className="w-28 px-3 py-3 rounded-xl border border-slate-200 text-slate-700 bg-[#FBFDFE] focus:outline-none focus:ring-2 focus:ring-[#2B7FFF]/20 focus:border-[#2B7FFF] transition-all font-semibold hover:border-slate-300 cursor-pointer"
                       >
-                        <option value="sq ft">sq ft</option>
-                        <option value="sq m">sq m</option>
+                        <option value="sqft">sq ft</option>
+                        <option value="sqm">sq m</option>
                       </select>
                     </div>
                   </div>
@@ -374,24 +374,24 @@ const Page3 = ({ ActivePage, setActivePage, progress, setProgress, formData, han
               </div>
 
               {/* Navigation Controls */}
-              <div className="flex items-center justify-between pt-6 border-t border-slate-100">
+              <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3 pt-6 border-t border-slate-100">
                 <motion.button
                   type="button"
                   onClick={() => setActivePage(2)}
                   whileHover={{ scale: 1.02 }}
                   whileTap={{ scale: 0.98 }}
-                  className="px-6 py-3 text-sm font-semibold text-slate-600 bg-white hover:bg-slate-50 rounded-xl border border-slate-200 transition-colors flex items-center gap-2 cursor-pointer"
+                  className="w-full sm:w-auto px-6 py-3 min-h-[44px] text-sm font-semibold text-slate-600 bg-white hover:bg-slate-50 rounded-xl border border-slate-200 transition-colors flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <ArrowLeft className="w-4 h-4" /> Previous
                 </motion.button>
 
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-2 sm:gap-3 w-full sm:w-auto">
                   <motion.button
                     type="button"
                     onClick={handleSaveDraft}
                     whileHover={{ scale: 1.02 }}
                     whileTap={{ scale: 0.98 }}
-                    className="px-6 py-3 text-sm font-semibold text-slate-600 bg-white hover:bg-slate-50 rounded-xl border border-slate-200 transition-colors cursor-pointer"
+                    className="flex-1 sm:flex-initial px-4 sm:px-6 py-3 min-h-[44px] text-sm font-semibold text-slate-600 bg-white hover:bg-slate-50 rounded-xl border border-slate-200 transition-colors cursor-pointer"
                   >
                     Save Draft
                   </motion.button>
@@ -401,7 +401,7 @@ const Page3 = ({ ActivePage, setActivePage, progress, setProgress, formData, han
                     onClick={() => setActivePage(4)}
                     whileHover={{ scale: 1.02 }}
                     whileTap={{ scale: 0.98 }}
-                    className="px-6 py-3 text-sm font-semibold text-white bg-[#2B7FFF] hover:bg-[#1A6EEE] rounded-xl flex items-center gap-2 shadow-[0_4px_15px_rgba(43,127,255,0.18)] transition-colors cursor-pointer"
+                    className="flex-1 sm:flex-initial px-5 sm:px-6 py-3 min-h-[44px] text-sm font-semibold text-white bg-[#2B7FFF] hover:bg-[#1A6EEE] rounded-xl flex items-center justify-center gap-2 shadow-[0_4px_15px_rgba(43,127,255,0.18)] transition-colors cursor-pointer"
                   >
                     Next <span>→</span>
                   </motion.button>

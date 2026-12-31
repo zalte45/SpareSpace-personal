@@ -28,24 +28,24 @@ const SearchBar = () => {
     }, []);
 
     return (
-        <div ref={containerRef} className='flex items-center justify-center'>
-            <div className='w-[90%] h-30  flex flex-row items-center justify-center gap-2 shadow-2xl rounded-2xl px-4 '>
-                <div className='w-[50%]  text-sm  '>
-                    <div className='font-semibold'>City or Zip Code</div>
-                    <input className='w-full h-12 rounded-lg border border-[#EAEAED] placeholder:px-3 mt-2 outline-none' type="text" name="" id="" placeholder='e.g. 425127, Jalgoan' />
+        <div ref={containerRef} className='flex items-center justify-center px-4 sm:px-8'>
+            <div className='w-full max-w-5xl bg-white flex flex-col md:flex-row items-stretch md:items-end justify-center gap-3 md:gap-4 shadow-2xl rounded-2xl p-4 sm:p-6'>
+                <div className='w-full md:flex-1 text-sm'>
+                    <div className='font-semibold text-gray-800'>City or Zip Code</div>
+                    <input className='w-full h-12 rounded-xl border border-[#EAEAED] px-3.5 mt-1.5 outline-none focus:border-[#2B7FFF]' type="text" placeholder='e.g. 411038, Pune' />
                 </div>
-                <div className='w-[30%]  text-sm  '>
-                    <div className='font-semibold'>Storage Type</div>
-                    <input className='w-full h-12 border border-[#EAEAED] rounded-lg placeholder:px-3 mt-2 outline-none' type="text" name="" id="" placeholder='Any Type' />
+                <div className='w-full md:w-56 text-sm'>
+                    <div className='font-semibold text-gray-800'>Storage Type</div>
+                    <input className='w-full h-12 border border-[#EAEAED] rounded-xl px-3.5 mt-1.5 outline-none focus:border-[#2B7FFF]' type="text" placeholder='Any Type' />
                 </div>
-                <div className='w-[20%]  text-sm pt-6 '>
-                    <button id="hostBtn" className='cursor-pointer gap-1 flex flex-row items-center justify-center  w-full bg-[#2B7FFF] py-3  rounded-2xl text-white hover:scale-105 transition-transform'>
+                <div className='w-full md:w-40 text-sm'>
+                    <button id="landingSearchBtn" className='cursor-pointer gap-2 flex flex-row items-center justify-center w-full min-h-[48px] bg-[#2B7FFF] py-3 rounded-2xl text-white font-semibold hover:scale-105 transition-transform'>
                         <lord-icon
                             src="https://cdn.lordicon.com/wjyqkiew.json"
                             trigger="hover"
-                            target="#hostBtn"
+                            target="#landingSearchBtn"
                             colors="primary:#ffffff,secondary:#ffffff"
-                            style={{ width: "25px", height: "25px" }}>
+                            style={{ width: "22px", height: "22px" }}>
                         </lord-icon>
                         <span>
                             Search

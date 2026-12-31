@@ -316,7 +316,7 @@ const Booking = () => {
         animate="visible"
         className="h-full overflow-y-auto bg-[#FBFDFE] text-slate-800 font-sans selection:bg-[#2B7FFF]/10 selection:text-[#2B7FFF]"
       >
-        <div className="max-w-7xl mx-auto px-6 py-8 space-y-8 relative">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-5 sm:py-8 space-y-6 sm:space-y-8 relative">
 
           {/* Custom Notification Toasts */}
           <div className="fixed bottom-6 right-6 z-50 flex flex-col gap-3 pointer-events-none">

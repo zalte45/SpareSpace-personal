@@ -159,49 +159,50 @@ const Signup = (props) => {
         theme="light"
         transition={Bounce}
       />
-      <div className='flex h-screen items-center justify-center text-black'>
-        <div className="h-140 w-90 rounded-3xl bg-white/40 backdrop-blur-md border border-white/10 shadow-2xl hover:transition-all duration-300F">
-          <div className='py-2 flex flex-col items-center gap-2'>
+      <div className='flex min-h-dvh items-center justify-center p-4 text-black'>
+        <div className="w-full max-w-sm py-6 rounded-3xl bg-white/85 backdrop-blur-md border border-white/20 shadow-2xl transition-all duration-300">
+          <div className='py-2 px-4 flex flex-col items-center gap-1.5 text-center'>
             <span className='text-2xl font-bold text-black'>
               Create Account
             </span>
-            <span className='text-[#71717B] text-sm '>
-              Join us today and start tracking your expenses.
+            <span className='text-[#71717B] text-sm'>
+              Join SpareSpace to rent or host neighborhood storage.
             </span>
           </div>
-          <div className=' px-4 flex flex-col gap-2 items-center'>
-            <div>
-              <span className='px-2 text-black text-sm font-semibold'>Username</span><input onChange={handleChange} className='relative placeholder:text-[#71717B]  bg-[#F6F6F7] rounded-sm w-80 px-4 py-2 outline-white outline-1' type="text" name='username' id='' placeholder='Enter your username' value={Form.username} />
+          <div className='px-4 sm:px-6 flex flex-col gap-3 items-stretch w-full mt-2'>
+            <div className='flex flex-col gap-1'>
+              <span className='px-1 text-black text-sm font-semibold'>Username</span>
+              <input onChange={handleChange} className='placeholder:text-[#71717B] bg-[#F6F6F7] rounded-lg w-full min-h-[44px] px-4 py-2 outline-white outline-1' type="text" name='username' placeholder='Enter your username' value={Form.username} />
             </div>
-            <div>
-              <span className='px-2 text-black text-sm font-semibold'>Email</span>
-              <input onChange={handleChange} className='relative placeholder:text-[#71717B]  bg-[#F6F6F7] rounded-sm w-80 px-4 py-2 outline-white outline-1' type="email" name='email' id='' placeholder='Enter your Email' value={Form.email} />
+            <div className='flex flex-col gap-1'>
+              <span className='px-1 text-black text-sm font-semibold'>Email</span>
+              <input onChange={handleChange} className='placeholder:text-[#71717B] bg-[#F6F6F7] rounded-lg w-full min-h-[44px] px-4 py-2 outline-white outline-1' type="email" name='email' placeholder='Enter your Email' value={Form.email} />
             </div>
-            <div>
-              <span className='px-2 text-black text-sm font-semibold'>Password</span>
-              <input onChange={handleChange} className='relative placeholder:text-[#71717B] bg-[#F6F6F7] rounded-sm w-80 px-4 py-2 outline-white outline-1' type="password" name='password' id='' placeholder='Enter your Password' value={Form.password} />
+            <div className='flex flex-col gap-1'>
+              <span className='px-1 text-black text-sm font-semibold'>Password</span>
+              <input onChange={handleChange} className='placeholder:text-[#71717B] bg-[#F6F6F7] rounded-lg w-full min-h-[44px] px-4 py-2 outline-white outline-1' type="password" name='password' placeholder='Enter your Password' value={Form.password} />
             </div>
-            <div>
-              <span className='px-2 text-black text-sm font-semibold'>Confirm password</span>
-              <input onChange={handleChange} className='relative placeholder:text-[#71717B] bg-[#F6F6F7] rounded-sm w-80 px-4 py-2 outline-white outline-1' type="password" name='confirmPassword' id='' placeholder='Confirm password' value={Form.confirmPassword} />
+            <div className='flex flex-col gap-1'>
+              <span className='px-1 text-black text-sm font-semibold'>Confirm password</span>
+              <input onChange={handleChange} className='placeholder:text-[#71717B] bg-[#F6F6F7] rounded-lg w-full min-h-[44px] px-4 py-2 outline-white outline-1' type="password" name='confirmPassword' placeholder='Confirm password' value={Form.confirmPassword} />
             </div>
-            <div className='flex justify-evenly items-center flex-row gap-2 w-80 pt-4 text-black'>
+            <div className='flex items-center flex-row gap-2 w-full pt-2 text-black'>
               <button onClick={() => {
                 setRole("Host")
                 Form.Role = "Host"
 
-              }} className={`flex items-center justify-center w-40  px-4 py-2  rounded-sm cursor-pointer ${Role === "Host" ? "bg-[#2B7FFF] text-white" : "bg-[#F6F6F7]"}   hover:scale-105 transition-transform`}>Host</button>
+              }} className={`flex-1 flex items-center justify-center min-h-[44px] px-4 py-2 rounded-lg font-semibold cursor-pointer ${Role === "Host" ? "bg-[#2B7FFF] text-white" : "bg-[#F6F6F7]"} hover:scale-[1.02] transition-transform`}>Host</button>
               <button onClick={() => {
                 setRole("Renter")
                 Form.Role = "Renter"
 
-              }} className={`flex items-center justify-center w-40  px-4 py-2  rounded-sm cursor-pointer ${Role === "Renter" ? "bg-[#2B7FFF] text-white" : "bg-[#F6F6F7]"}   hover:scale-105 transition-transform`}>Renter</button>
+              }} className={`flex-1 flex items-center justify-center min-h-[44px] px-4 py-2 rounded-lg font-semibold cursor-pointer ${Role === "Renter" ? "bg-[#2B7FFF] text-white" : "bg-[#F6F6F7]"} hover:scale-[1.02] transition-transform`}>Renter</button>
             </div>
-            <div className=' flex justify-evenly items-center  w-80 pt-4'>
-              <button onClick={() => submitForm()} className='flex items-center justify-center w-80 bg-[#2B7FFF] px-4 py-2  rounded-sm cursor-pointer text-white hover:scale-105 transition-transform'>{isLoading ? (<ThreeDot color="#ffff" size="small" text="" textColor="" />) : ("Sign Up")}</button>
+            <div className='flex items-center w-full pt-2'>
+              <button onClick={() => submitForm()} className='flex items-center justify-center w-full min-h-[44px] bg-[#2B7FFF] px-4 py-2 rounded-lg font-semibold cursor-pointer text-white hover:scale-[1.02] transition-transform'>{isLoading ? (<ThreeDot color="#ffff" size="small" text="" textColor="" />) : ("Sign Up")}</button>
             </div>
-            <div className='flex flex-row items-center justify-evenly gap-0.5 text-[#71717B] '>
-              <span>Already have one ! <span className='text-sky-400 hover:text-sky-300 cursor-pointer' onClick={() => {
+            <div className='flex flex-row items-center justify-center gap-0.5 text-sm text-[#71717B]'>
+              <span>Already have an account? <span className='text-sky-500 hover:text-sky-400 font-semibold cursor-pointer' onClick={() => {
                 props.setIsClicked(false)
 
               }}>Sign In</span></span>

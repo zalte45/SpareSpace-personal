@@ -133,7 +133,7 @@ const Page4 = ({ ActivePage, setActivePage, progress, setProgress, formData, han
       animate="visible"
       className="h-full overflow-y-auto bg-[#FBFDFE] text-slate-800 font-sans selection:bg-[#2B7FFF]/10 selection:text-[#2B7FFF] scrollbar-thin"
     >
-      <div className="max-w-7xl mx-auto px-6 py-8 space-y-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-5 sm:py-8 space-y-6 sm:space-y-8">
 
         {/* 1. PAGE HEADER */}
         <motion.header variants={headerVariants} className="space-y-4">
@@ -264,34 +264,29 @@ const Page4 = ({ ActivePage, setActivePage, progress, setProgress, formData, han
 
                   {/* Available From */}
                   <motion.div
-                    whileHover={{ scale: 1.02, y: -2 }}
-                    className=" p-4.5 rounded-xl border border-slate-200 bg-[#FBFDFE] flex items-center justify-between cursor-pointer group hover:border-[#2B7FFF] transition-all"
+                    whileHover={{ scale: 1.01, y: -1 }}
+                    className="p-4 rounded-xl border border-slate-200 bg-[#FBFDFE] flex flex-col gap-1.5 hover:border-[#2B7FFF] transition-all"
                   >
-                    <div className="space-y-1">
-                      <span className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider">Available From</span>
-                    </div>
+                    <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider">Available From</label>
                     <input
                       type="date"
                       value={formData.availableFrom}
                       onChange={(e) => handleChangeForm("availableFrom", e.target.value)}
-                      className=" inset-0  cursor-pointer"
+                      className="w-full min-h-[40px] bg-transparent text-sm font-semibold text-slate-800 focus:outline-none cursor-pointer"
                     />
                   </motion.div>
 
                   {/* Available Until */}
                   <motion.div
-                    whileHover={{ scale: 1.02, y: -2 }}
-                    className=" p-4.5 rounded-xl border border-slate-200 bg-[#FBFDFE] flex items-center justify-between cursor-pointer group hover:border-[#2B7FFF] transition-all"
+                    whileHover={{ scale: 1.01, y: -1 }}
+                    className="p-4 rounded-xl border border-slate-200 bg-[#FBFDFE] flex flex-col gap-1.5 hover:border-[#2B7FFF] transition-all"
                   >
-                    <div className="space-y-1">
-                      <span className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider">Available Until</span>
-
-                    </div>
+                    <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider">Available Until</label>
                     <input
                       type="date"
                       value={formData.availableUntil}
                       onChange={(e) => handleChangeForm("availableUntil", e.target.value)}
-                      className=" inset-0  cursor-pointer"
+                      className="w-full min-h-[40px] bg-transparent text-sm font-semibold text-slate-800 focus:outline-none cursor-pointer"
                     />
                   </motion.div>
 
@@ -308,14 +303,14 @@ const Page4 = ({ ActivePage, setActivePage, progress, setProgress, formData, han
                     <select
                       name="minDuration"
                       value={formData.minDuration}
-                      onChange={handleInputChange}
+                      onChange={(e) => handleChangeForm("minDuration", Number(e.target.value))}
                       className="w-full px-4 py-3 rounded-xl border border-slate-200 text-slate-700 bg-[#FBFDFE] focus:outline-none focus:ring-2 focus:ring-[#2B7FFF]/20 focus:border-[#2B7FFF] transition-all font-semibold hover:border-slate-300 cursor-pointer"
                     >
-                      <option value="1 Week">1 Week</option>
-                      <option value="2 Weeks">2 Weeks</option>
-                      <option value="1 Month">1 Month</option>
-                      <option value="3 Months">3 Months</option>
-                      <option value="6 Months">6 Months</option>
+                      <option value={1}>1 Month</option>
+                      <option value={2}>2 Months</option>
+                      <option value={3}>3 Months</option>
+                      <option value={6}>6 Months</option>
+                      <option value={12}>12 Months</option>
                     </select>
                   </div>
 
@@ -327,14 +322,14 @@ const Page4 = ({ ActivePage, setActivePage, progress, setProgress, formData, han
                     <select
                       name="maxDuration"
                       value={formData.maxDuration}
-                      onChange={handleInputChange}
+                      onChange={(e) => handleChangeForm("maxDuration", Number(e.target.value))}
                       className="w-full px-4 py-3 rounded-xl border border-slate-200 text-slate-700 bg-[#FBFDFE] focus:outline-none focus:ring-2 focus:ring-[#2B7FFF]/20 focus:border-[#2B7FFF] transition-all font-semibold hover:border-slate-300 cursor-pointer"
                     >
-                      <option value="1 Month">1 Month</option>
-                      <option value="3 Months">3 Months</option>
-                      <option value="6 Months">6 Months</option>
-                      <option value="12 Months">12 Months</option>
-                      <option value="Unlimited">Unlimited</option>
+                      <option value={1}>1 Month</option>
+                      <option value={3}>3 Months</option>
+                      <option value={6}>6 Months</option>
+                      <option value={12}>12 Months</option>
+                      <option value={24}>24 Months</option>
                     </select>
                   </div>
 
@@ -506,24 +501,24 @@ const Page4 = ({ ActivePage, setActivePage, progress, setProgress, formData, han
               </div>
 
               {/* Navigation Controls */}
-              <div className="flex items-center justify-between pt-6 border-t border-slate-100">
+              <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3 pt-6 border-t border-slate-100">
                 <motion.button
                   type="button"
                   onClick={() => setActivePage(3)}
                   whileHover={{ scale: 1.02 }}
                   whileTap={{ scale: 0.98 }}
-                  className="px-6 py-3 text-sm font-semibold text-slate-600 bg-white hover:bg-slate-50 rounded-xl border border-slate-200 transition-colors flex items-center gap-2 cursor-pointer"
+                  className="w-full sm:w-auto px-6 py-3 min-h-[44px] text-sm font-semibold text-slate-600 bg-white hover:bg-slate-50 rounded-xl border border-slate-200 transition-colors flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <ArrowLeft className="w-4 h-4" /> Previous
                 </motion.button>
 
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-2 sm:gap-3 w-full sm:w-auto">
                   <motion.button
                     type="button"
                     onClick={handleSaveDraft}
                     whileHover={{ scale: 1.02 }}
                     whileTap={{ scale: 0.98 }}
-                    className="px-6 py-3 text-sm font-semibold text-slate-600 bg-white hover:bg-slate-50 rounded-xl border border-slate-200 transition-colors cursor-pointer"
+                    className="flex-1 sm:flex-initial px-4 sm:px-6 py-3 min-h-[44px] text-sm font-semibold text-slate-600 bg-white hover:bg-slate-50 rounded-xl border border-slate-200 transition-colors cursor-pointer"
                   >
                     Save Draft
                   </motion.button>
@@ -533,7 +528,7 @@ const Page4 = ({ ActivePage, setActivePage, progress, setProgress, formData, han
                     onClick={() => setActivePage(5)}
                     whileHover={{ scale: 1.02 }}
                     whileTap={{ scale: 0.98 }}
-                    className="px-6 py-3 text-sm font-semibold text-white bg-[#2B7FFF] hover:bg-[#1A6EEE] rounded-xl flex items-center gap-2 shadow-[0_4px_15px_rgba(43,127,255,0.18)] transition-colors cursor-pointer"
+                    className="flex-1 sm:flex-initial px-5 sm:px-6 py-3 min-h-[44px] text-sm font-semibold text-white bg-[#2B7FFF] hover:bg-[#1A6EEE] rounded-xl flex items-center justify-center gap-2 shadow-[0_4px_15px_rgba(43,127,255,0.18)] transition-colors cursor-pointer"
                   >
                     Next <span>→</span>
                   </motion.button>

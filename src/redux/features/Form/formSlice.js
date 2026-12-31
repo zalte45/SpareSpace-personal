@@ -11,6 +11,13 @@
     city: "",
     state: "",
     pincode: "",
+    gpsLocation: {
+      latitude: null,
+      longitude: null,
+      accuracy: null,
+      capturedAt: null,
+      confirmed: false,
+    },
 
     // Availability
     availableImmediately: false,
@@ -18,8 +25,8 @@
     availableUntil: "",
 
     // Rental
-    minDuration: "1 Month",
-    maxDuration: "12 Months",
+    minDuration: 1,
+    maxDuration: 12,
     price: "",
     securityDeposit: "",
     lateFee: "",
@@ -38,8 +45,8 @@
 
     // Space Details
     area: "",
-    unit: "sq ft",
-    accessHours: "",
+    unit: "sqft",
+    accessHours: "24 Hours",
     rules: "",
 
     amenities: {
@@ -73,15 +80,71 @@
         state.bookingPrefs[name] = value;
       },
 
-      loadDraft: (state, action) => {
-        return {
-          ...state,
-          ...action.payload,
-          images: []
+      setGpsLocation: (state, action) => {
+        const payload = action.payload || {};
+        state.gpsLocation = {
+          latitude:
+            payload.latitude !== undefined && payload.latitude !== null
+              ? Number(payload.latitude)
+              : null,
+          longitude:
+            payload.longitude !== undefined && payload.longitude !== null
+              ? Number(payload.longitude)
+              : null,
+          accuracy:
+            payload.accuracy !== undefined && payload.accuracy !== null
+              ? Number(payload.accuracy)
+              : null,
+          capturedAt: payload.capturedAt ? String(payload.capturedAt) : null,
+          confirmed: Boolean(payload.confirmed),
         };
       },
 
-      resetForm: () => initialState,
+      confirmGpsLocation: (state) => {
+        if (
+          state.gpsLocation &&
+          state.gpsLocation.latitude !== null &&
+          state.gpsLocation.longitude !== null &&
+          state.gpsLocation.accuracy !== null &&
+          state.gpsLocation.capturedAt !== null
+        ) {
+          state.gpsLocation.confirmed = true;
+        }
+      },
+
+      clearGpsLocation: (state) => {
+        state.gpsLocation = {
+          latitude: null,
+          longitude: null,
+          accuracy: null,
+          capturedAt: null,
+          confirmed: false,
+        };
+      },
+
+      loadDraft: (state, action) => {
+        const draft = action.payload || {};
+        const draftGps = draft.gpsLocation;
+        return {
+          ...state,
+          ...draft,
+          gpsLocation: draftGps && typeof draftGps === "object"
+            ? {
+                latitude: draftGps.latitude ?? null,
+                longitude: draftGps.longitude ?? null,
+                accuracy: draftGps.accuracy ?? null,
+                capturedAt: draftGps.capturedAt ?? null,
+                confirmed: Boolean(draftGps.confirmed),
+              }
+            : initialState.gpsLocation,
+          images: [],
+        };
+      },
+
+      resetForm: () => ({
+        ...initialState,
+        gpsLocation: { ...initialState.gpsLocation },
+      }),
     },
   });
 
@@ -91,6 +154,9 @@
     updateField,
     updateAmenity,
     updateBookingPref,
+    setGpsLocation,
+    confirmGpsLocation,
+    clearGpsLocation,
     loadDraft,
     resetForm,
   } = formSlice.actions;

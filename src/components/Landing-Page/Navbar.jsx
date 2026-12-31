@@ -67,12 +67,12 @@ const Navbar = () => {
         <>
             <nav
                 ref={navbarRef}
-                className='sticky top-0 z-50 backdrop-blur-3xl h-16 w-full border-b border-[#EAEAED] flex flex-row justify-evenly items-center'
+                className='sticky top-0 z-50 backdrop-blur-3xl h-16 w-full border-b border-[#EAEAED] px-4 sm:px-6 lg:px-10 flex flex-row justify-between lg:justify-evenly items-center gap-3'
             >
                 {/* ─── Logo */}
-                <div className='flex flex-row items-center gap-3 text-lg font-bold'>
-                    <img src="/box-stroke-rounded.svg" alt="" className='w-10 rounded-xl px-2 py-2 bg-[#2B7FFF]' />
-                    <span className='text-[#2B7FFF]'>SpareSpace</span>
+                <div className='flex flex-row items-center gap-2 sm:gap-3 text-base sm:text-lg font-bold min-w-0'>
+                    <img src="/box-stroke-rounded.svg" alt="SpareSpace logo" className='w-9 sm:w-10 rounded-xl p-2 bg-[#2B7FFF] shrink-0' />
+                    <span className='text-[#2B7FFF] truncate'>SpareSpace</span>
                 </div>
 
                 {/* ─── Nav links */}
@@ -84,14 +84,10 @@ const Navbar = () => {
                 </div>
 
                 {/* ─── CTA buttons */}
-                <div className='flex flex-row gap-4 font-semibold'>
-                    {/* <button  className='cursor-pointer hover:text-[#2B7FFF] transition-colors duration-200'>
-                        Sign In
-                        </button> */}
-
+                <div className='flex flex-row gap-2 sm:gap-4 font-semibold shrink-0'>
                     <button
                         onClick={() => navigate('/spaces')}
-                        className='cursor-pointer w-30 bg-[#2B7FFF] py-2 rounded-full text-white hover:scale-105 transition-transform'>Get Started</button>
+                        className='cursor-pointer px-4 sm:px-5 min-h-[40px] bg-[#2B7FFF] py-2 rounded-full text-sm sm:text-base text-white hover:scale-105 transition-transform whitespace-nowrap'>Get Started</button>
 
                 </div>
             </nav>

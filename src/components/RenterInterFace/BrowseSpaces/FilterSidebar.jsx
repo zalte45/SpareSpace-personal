@@ -3,12 +3,13 @@ import { SlidersHorizontal, RotateCcw, Check, X } from "lucide-react";
 
 const STORAGE_TYPES = [
   "Garage",
-  "Spare Room",
-  "Basement",
-  "Shed",
+  "Room",
   "Attic",
+  "Basement",
   "Parking",
+  "Storage Unit",
   "Warehouse",
+  "Shed",
 ];
 
 const AMENITIES_LIST = [
@@ -44,7 +45,7 @@ const FilterSidebar = ({
     <div
       className={`bg-white rounded-2xl border border-gray-100 p-5 shadow-xs flex flex-col gap-6 ${
         isOpen
-          ? "fixed inset-y-0 left-0 z-50 w-80 shadow-2xl p-6 overflow-y-auto"
+          ? "fixed inset-y-0 left-0 z-50 w-[88vw] max-w-xs shadow-2xl p-5 sm:p-6 overflow-y-auto"
           : "hidden lg:flex w-72 shrink-0"
       }`}
     >

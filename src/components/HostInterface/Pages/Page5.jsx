@@ -1,6 +1,7 @@
 import React from 'react';
 import { useEffect } from 'react';
 import { motion } from 'framer-motion';
+import { isConfirmedGpsCapture, formatCapturedTime } from '../../../utils/gps';
 import {
   ArrowLeft,
   Check,
@@ -16,6 +17,8 @@ import {
   Warehouse,
   Flame,
   Shield,
+  ShieldCheck,
+  AlertTriangle,
   Thermometer,
   Video,
   Lock,
@@ -25,7 +28,8 @@ import {
 } from 'lucide-react';
 
 
-const Page5 = ({ ActivePage, setActivePage, progress, setProgress, formData, setFormData, checkListItems, setChecklistItems, handleSaveDraft, handlePublish }) => {
+const Page5 = ({ ActivePage, setActivePage, progress, setProgress, formData, setFormData, checkListItems, setChecklistItems, handleSaveDraft, handlePublish, publishing = false }) => {
+  const gpsReady = isConfirmedGpsCapture(formData.gpsLocation);
   useEffect(() => {
       checkListItems.map((item,index) => {
         console.log(item)
@@ -125,7 +129,7 @@ const Page5 = ({ ActivePage, setActivePage, progress, setProgress, formData, set
       animate="visible"
       className="h-full overflow-y-auto bg-[#FBFDFE] text-slate-800 font-sans selection:bg-[#2B7FFF]/10 selection:text-[#2B7FFF] scrollbar-thin"
     >
-      <div className="max-w-7xl mx-auto px-6 py-8 space-y-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-5 sm:py-8 space-y-6 sm:space-y-8">
 
         {/* 1. PAGE HEADER */}
         <motion.header variants={headerVariants} className="space-y-4">
@@ -234,6 +238,19 @@ const Page5 = ({ ActivePage, setActivePage, progress, setProgress, formData, set
                     <span className="text-xs text-slate-600 font-semibold block mt-1">
                       {formData.street ? `${formData.street}, ${formData.city}, ${formData.state} - ${formData.pincode}` : 'N/A'}
                     </span>
+                    <div className="mt-2">
+                      {gpsReady ? (
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] font-bold">
+                          <ShieldCheck className="w-3 h-3" />
+                          GPS Confirmed (±{Number(formData.gpsLocation.accuracy).toFixed(1)}m • {formatCapturedTime(formData.gpsLocation.capturedAt)})
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-red-50 border border-red-200 text-red-700 text-[10px] font-bold">
+                          <AlertTriangle className="w-3 h-3" />
+                          GPS Location Required
+                        </span>
+                      )}
+                    </div>
                   </div>
                 </div>
               </div>
@@ -424,38 +441,37 @@ const Page5 = ({ ActivePage, setActivePage, progress, setProgress, formData, set
             </motion.div>
 
             {/* Bottom Actions */}
-            <div className="flex items-center justify-between pt-4">
+            <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3 pt-4">
               <motion.button
                 type="button"
                 onClick={() => setActivePage(4)}
                 whileHover={{ scale: 1.02 }}
                 whileTap={{ scale: 0.98 }}
-                className="px-6 py-3 text-sm font-semibold text-slate-600 bg-white hover:bg-slate-50 rounded-xl border border-slate-200 transition-colors flex items-center gap-2 cursor-pointer"
+                className="w-full sm:w-auto px-6 py-3 min-h-[44px] text-sm font-semibold text-slate-600 bg-white hover:bg-slate-50 rounded-xl border border-slate-200 transition-colors flex items-center justify-center gap-2 cursor-pointer"
               >
                 <ArrowLeft className="w-4 h-4" /> Previous
               </motion.button>
 
-              <div className="flex items-center gap-3">
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-3 w-full sm:w-auto">
                 <motion.button
                   type="button"
                   onClick={handleSaveDraft}
                   whileHover={{ scale: 1.02 }}
                   whileTap={{ scale: 0.98 }}
-                  className="px-5 py-3 text-sm font-semibold text-slate-600 bg-white hover:bg-slate-50 rounded-xl border border-slate-200 transition-colors cursor-pointer"
+                  className="px-5 py-3 min-h-[44px] text-sm font-semibold text-slate-600 bg-white hover:bg-slate-50 rounded-xl border border-slate-200 transition-colors cursor-pointer"
                 >
                   Save as Draft
                 </motion.button>
 
-               
-
                 <motion.button
                   type="button"
+                  disabled={!gpsReady || publishing}
                   onClick={handlePublish}
-                  whileHover={{ scale: 1.02 }}
-                  whileTap={{ scale: 0.98 }}
-                  className="px-6 py-3 text-sm font-semibold text-white bg-[#2B7FFF] hover:bg-[#1A6EEE] rounded-xl flex items-center gap-2 shadow-[0_4px_15px_rgba(43,127,255,0.2)] transition-colors cursor-pointer"
+                  whileHover={gpsReady && !publishing ? { scale: 1.02 } : {}}
+                  whileTap={gpsReady && !publishing ? { scale: 0.98 } : {}}
+                  className="px-6 py-3 min-h-[44px] text-sm font-semibold text-white bg-[#2B7FFF] hover:bg-[#1A6EEE] disabled:bg-slate-300 disabled:cursor-not-allowed rounded-xl flex items-center justify-center gap-2 shadow-[0_4px_15px_rgba(43,127,255,0.2)] transition-colors cursor-pointer"
                 >
-                  Publish Space <Send className="w-4 h-4" />
+                  {publishing ? 'Publishing...' : 'Publish Space'} <Send className="w-4 h-4" />
                 </motion.button>
               </div>
             </div>
@@ -498,10 +514,14 @@ const Page5 = ({ ActivePage, setActivePage, progress, setProgress, formData, set
                       transition={{ delay: 0.1 * idx, duration: 0.3 }}
                       className="flex items-center gap-3 text-xs"
                     >
-                      <div className={`w-4 h-4 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0`}>
-                        <Check className="w-3 h-3 stroke-[3.5]" />
-                      </div>
-                      <span className="font-semibold text-slate-400 line-through decoration-slate-300">
+                      {item.completed ? (
+                        <div className="w-4 h-4 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0">
+                          <Check className="w-3 h-3 stroke-[3.5]" />
+                        </div>
+                      ) : (
+                        <div className="w-4 h-4 rounded-full border-2 border-slate-200 bg-white shrink-0" />
+                      )}
+                      <span className={`font-semibold ${item.completed ? 'text-slate-400 line-through decoration-slate-300' : 'text-slate-700'}`}>
                         {item.label}
                       </span>
                     </motion.div>

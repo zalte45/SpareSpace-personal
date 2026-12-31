@@ -1,6 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { useDispatch } from 'react-redux';
 import { fetchMySpaces } from '../../redux/features/Listing/listingSlice';
+import listingApi from '../../api/listingApi';
+import GpsLocationCapture from '../Location/GpsLocationCapture';
+import { isConfirmedGpsCapture, formatCapturedTime } from '../../utils/gps';
 import {
   Plus,
   Search,
@@ -19,7 +22,10 @@ import {
   Clock,
   FileText,
   Check,
-  Info
+  Info,
+  ShieldCheck,
+  AlertTriangle,
+  Crosshair
 } from "lucide-react";
 
 // Custom utility style to hide scrollbar in scrollable sections
@@ -66,6 +72,65 @@ const MySpace = ({ActivePage,setActivePage}) => {
 
   const [selectedSpace, setSelectedSpace] = useState(null);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
+  const [locationModalSpace, setLocationModalSpace] = useState(null);
+  const [pendingGps, setPendingGps] = useState({
+    latitude: null,
+    longitude: null,
+    accuracy: null,
+    capturedAt: null,
+    confirmed: false,
+  });
+  const [savingLocation, setSavingLocation] = useState(false);
+  const [locationSaveError, setLocationSaveError] = useState(null);
+
+  const openUpdateLocationModal = (space) => {
+    setLocationModalSpace(space);
+    setPendingGps({
+      latitude: null,
+      longitude: null,
+      accuracy: null,
+      capturedAt: null,
+      confirmed: false,
+    });
+    setLocationSaveError(null);
+  };
+
+  const handleSaveUpdatedLocation = async () => {
+    if (!locationModalSpace || !isConfirmedGpsCapture(pendingGps)) {
+      setLocationSaveError("Please capture and confirm your current GPS location first.");
+      return;
+    }
+
+    setSavingLocation(true);
+    setLocationSaveError(null);
+    try {
+      const targetId = locationModalSpace.id || locationModalSpace._id;
+      const res = await listingApi.updateListing(targetId, {
+        latitude: pendingGps.latitude,
+        longitude: pendingGps.longitude,
+        gpsAccuracy: pendingGps.accuracy,
+        locationCapturedAt: pendingGps.capturedAt,
+      });
+      const updatedListing = res?.listing;
+      if (updatedListing) {
+        setSpaces((prev) =>
+          prev.map((s) =>
+            (s.id || s._id) === (updatedListing.id || updatedListing._id)
+              ? updatedListing
+              : s
+          )
+        );
+        if (selectedSpace && (selectedSpace.id || selectedSpace._id) === targetId) {
+          setSelectedSpace(updatedListing);
+        }
+      }
+      setLocationModalSpace(null);
+    } catch (err) {
+      setLocationSaveError(err?.message || "Failed to update listing GPS location.");
+    } finally {
+      setSavingLocation(false);
+    }
+  };
 
   useEffect(() => {
     async function fetchSpaces() {
@@ -83,71 +148,63 @@ const MySpace = ({ActivePage,setActivePage}) => {
 
   return (
     <>
-      <div className=" grid grid-cols-5 grid-rows-8 gap-4 h-dvh overflow-y-scroll">
-        {/* navbar */}
-        <div className="col-span-5 ">
-          <div className="bg-white border-b border-slate-200 px-8 py-6">
-            <div className="flex items-center justify-between">
+      <div className="flex flex-col min-h-full w-full bg-[#FBFDFE]">
+        {/* Header */}
+        <div className="bg-white border-b border-slate-200 px-4 sm:px-6 lg:px-8 py-4 sm:py-6 shrink-0">
+          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+            {/* Left */}
+            <div>
+              <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900">
+                My Spaces
+              </h1>
+              <p className="mt-1 text-xs sm:text-sm text-slate-500 font-medium">
+                Manage your storage listings.
+              </p>
+            </div>
 
-              {/* Left */}
-              <div>
-                <h1 className="text-3xl font-extrabold text-slate-900">
-                  My Spaces
-                </h1>
-                <p className="mt-1 text-sm text-slate-500 font-medium">
-                  Manage your storage listings.
-                </p>
+            {/* Right */}
+            <div className="flex flex-col sm:flex-row sm:flex-wrap lg:flex-nowrap items-stretch sm:items-center gap-3">
+              {/* Search */}
+              <div className="relative flex-1 sm:flex-initial">
+                <Search
+                  size={18}
+                  className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
+                />
+                <input
+                  type="text"
+                  placeholder="Search listings, locations..."
+                  className="w-full sm:w-64 lg:w-72 rounded-xl border border-slate-200 bg-white py-2.5 pl-10 pr-4 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                />
               </div>
-              {/* Right */}
-              <div className="flex items-center gap-4">
 
-                {/* Search */}
-                <div className="relative">
-                  <Search
-                    size={18}
-                    className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"
-                  />
-
-                  <input
-                    type="text"
-                    placeholder="Search listings, locations..."
-                    className="w-72 rounded-xl border border-slate-200 bg-white py-3 pl-11 pr-4 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
-                  />
-                </div>
-
-                {/* Filter */}
-                <div className="flex items-center rounded-xl border border-slate-200 bg-slate-50 p-1">
-
-                  <button className="rounded-lg bg-white px-4 py-2 text-sm font-semibold text-blue-600 shadow-sm">
-                    All
-                  </button>
-
-                  <button className="rounded-lg px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-white">
-                    Available
-                  </button>
-
-                  <button className="rounded-lg px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-white">
-                    Occupied
-                  </button>
-
-                </div>
-
-                {/* Button */}
-                <button
-                  onClick={() => setActivePage("ListSpace") }
-                  className="flex items-center gap-2 rounded-xl bg-blue-500 px-5 py-3 text-sm font-semibold text-white shadow-md transition hover:bg-blue-600">
-                  <Plus size={18} strokeWidth={2.5} />
-                  Add New Space
+              {/* Filter */}
+              <div className="flex items-center rounded-xl border border-slate-200 bg-slate-50 p-1 overflow-x-auto no-scrollbar">
+                <button className="flex-1 sm:flex-initial rounded-lg bg-white px-3.5 py-2 text-xs sm:text-sm font-semibold text-blue-600 shadow-sm whitespace-nowrap">
+                  All
                 </button>
-
+                <button className="flex-1 sm:flex-initial rounded-lg px-3.5 py-2 text-xs sm:text-sm font-semibold text-slate-600 hover:bg-white whitespace-nowrap">
+                  Available
+                </button>
+                <button className="flex-1 sm:flex-initial rounded-lg px-3.5 py-2 text-xs sm:text-sm font-semibold text-slate-600 hover:bg-white whitespace-nowrap">
+                  Occupied
+                </button>
               </div>
 
+              {/* Button */}
+              <button
+                onClick={() => setActivePage("ListSpace")}
+                className="flex items-center justify-center gap-2 rounded-xl bg-blue-500 px-4 sm:px-5 py-2.5 min-h-[44px] text-sm font-semibold text-white shadow-md transition hover:bg-blue-600 whitespace-nowrap cursor-pointer"
+              >
+                <Plus size={18} strokeWidth={2.5} />
+                Add New Space
+              </button>
             </div>
           </div>
         </div>
-        {/* info cards */}
-        <div className="col-span-5 row-span-2 row-start-2  p-8">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 ">
+
+        {/* Info Cards */}
+        <div className="px-4 sm:px-6 lg:px-8 pt-5 sm:pt-6">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
             {/* Total Spaces */}
             <div className="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm hover:shadow-2xl transition-all duration-300 hover:-translate-y-1">
               <div className="flex items-start justify-between">
@@ -235,11 +292,10 @@ const MySpace = ({ActivePage,setActivePage}) => {
 
           </div>
         </div>
-        {/* space cards */}
-
-        <div className="col-span-5 row-span-5 row-start-4 p-4">
-          <span className='text-3xl p-2 font-bold'>Listed Spaces</span>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        {/* Space Cards */}
+        <div className="px-4 sm:px-6 lg:px-8 py-6 flex-1">
+          <h2 className="text-xl sm:text-2xl font-bold text-slate-900 mb-4">Listed Spaces</h2>
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4 sm:gap-5">
             {spaces.map((space) => {
               const coverImage = space.images && space.images.length > 0
                 ? space.images[0].url
@@ -258,7 +314,7 @@ const MySpace = ({ActivePage,setActivePage}) => {
 
                 <div
                   key={space.id || space._id}
-                  className="cursor-pointer mt-4 w-80 overflow-hidden rounded-3xl bg-white border border-slate-200 shadow-lg hover:shadow-2xl transition-all duration-300 hover:-translate-y-1"
+                  className="cursor-pointer w-full overflow-hidden rounded-3xl bg-white border border-slate-200 shadow-sm hover:shadow-xl transition-all duration-300 hover:-translate-y-1 flex flex-col"
                 >
                   {/* Image */}
                   <div className="relative h-40">
@@ -283,6 +339,30 @@ const MySpace = ({ActivePage,setActivePage}) => {
                       <span className="rounded-full bg-white/90 backdrop-blur px-3 py-1 text-xs font-semibold text-slate-800">
                         {space.category}
                       </span>
+
+                      {space.isRealGpsVerified ??
+                      (space.locationVerified &&
+                        space.locationSource === "browser_gps" &&
+                        !space.isTestData) ? (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-600/90 backdrop-blur px-2.5 py-1 text-[10px] font-bold text-white">
+                          <ShieldCheck className="w-3 h-3" />
+                          GPS Verified
+                        </span>
+                      ) : space.locationStatus === "test_fixture" ||
+                        (space.locationVerified &&
+                          (space.isTestData ||
+                            space.locationSource === "test_seed" ||
+                            space.locationSource === "test_seed_fixture")) ? (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-indigo-600/90 backdrop-blur px-2.5 py-1 text-[10px] font-bold text-white">
+                          <AlertTriangle className="w-3 h-3" />
+                          Dev Fixture
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/95 backdrop-blur px-2.5 py-1 text-[10px] font-bold text-white">
+                          <AlertTriangle className="w-3 h-3" />
+                          Location Unverified
+                        </span>
+                      )}
                     </div>
                   </div>
 
@@ -385,7 +465,7 @@ const MySpace = ({ActivePage,setActivePage}) => {
               {/* Gallery / Images Section */}
               <div>
                 {/* Main Large Image */}
-                <div className="relative h-96 rounded-2xl overflow-hidden bg-slate-100">
+                <div className="relative h-56 sm:h-80 md:h-96 rounded-2xl overflow-hidden bg-slate-100">
                   <img
                     src={
                       selectedSpace.images && selectedSpace.images.length > 0
@@ -432,14 +512,54 @@ const MySpace = ({ActivePage,setActivePage}) => {
 
                   {/* Full Location */}
                   <div>
-                    <h3 className="text-lg font-bold text-slate-900 flex items-center gap-2 mb-3">
-                      <MapPin className="w-5 h-5 text-blue-500" /> Full Location
-                    </h3>
+                    <div className="flex items-center justify-between gap-2 mb-3">
+                      <h3 className="text-lg font-bold text-slate-900 flex items-center gap-2">
+                        <MapPin className="w-5 h-5 text-blue-500" /> Full Location
+                      </h3>
+                      {selectedSpace.isRealGpsVerified ??
+                      (selectedSpace.locationVerified &&
+                        selectedSpace.locationSource === "browser_gps" &&
+                        !selectedSpace.isTestData) ? (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-[10px] font-bold text-emerald-700">
+                          <ShieldCheck className="w-3.5 h-3.5" />
+                          GPS Verified
+                        </span>
+                      ) : selectedSpace.locationStatus === "test_fixture" ||
+                        (selectedSpace.locationVerified &&
+                          (selectedSpace.isTestData ||
+                            selectedSpace.locationSource === "test_seed" ||
+                            selectedSpace.locationSource === "test_seed_fixture")) ? (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-indigo-50 border border-indigo-200 px-2.5 py-0.5 text-[10px] font-bold text-indigo-700">
+                          <AlertTriangle className="w-3.5 h-3.5" />
+                          Dev Fixture (Not Real GPS)
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 border border-amber-200 px-2.5 py-0.5 text-[10px] font-bold text-amber-800">
+                          <AlertTriangle className="w-3.5 h-3.5" />
+                          Location Unverified
+                        </span>
+                      )}
+                    </div>
                     <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100 text-sm text-slate-600 space-y-2">
                       <p><span className="font-semibold text-slate-700">Street:</span> {selectedSpace.street || selectedSpace.address || "N/A"}</p>
                       <p><span className="font-semibold text-slate-700">City:</span> {selectedSpace.city || "N/A"}</p>
                       <p><span className="font-semibold text-slate-700">State:</span> {selectedSpace.state || "N/A"}</p>
                       <p><span className="font-semibold text-slate-700">Pincode:</span> {selectedSpace.pincode || "N/A"}</p>
+                      {selectedSpace.latitude != null && selectedSpace.longitude != null && (
+                        <p className="text-xs text-slate-500 font-mono pt-1 border-t border-slate-200/70">
+                          GPS: {Number(selectedSpace.latitude).toFixed(6)}, {Number(selectedSpace.longitude).toFixed(6)}
+                          {selectedSpace.gpsAccuracy ? ` (±${Math.round(selectedSpace.gpsAccuracy)}m)` : ""}
+                          {selectedSpace.locationCapturedAt ? ` • ${formatCapturedTime(selectedSpace.locationCapturedAt)}` : ""}
+                        </p>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => openUpdateLocationModal(selectedSpace)}
+                        className="mt-2 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-50 hover:bg-[#2B7FFF] text-[#2B7FFF] hover:text-white text-xs font-bold transition cursor-pointer"
+                      >
+                        <Crosshair className="w-3.5 h-3.5" />
+                        {selectedSpace.locationVerified ? "Update GPS Location" : "Verify Location with GPS"}
+                      </button>
                     </div>
                   </div>
 
@@ -636,6 +756,78 @@ const MySpace = ({ActivePage,setActivePage}) => {
 
             </div>
 
+          </div>
+        </div>
+      )}
+
+      {/* Update GPS Location Modal for Existing Listings */}
+      {locationModalSpace && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-xs overflow-y-auto">
+          <div className="relative w-full max-w-2xl max-h-[92dvh] flex flex-col bg-white rounded-3xl shadow-2xl overflow-hidden my-auto">
+            <div className="px-4 sm:px-6 py-4 border-b border-slate-100 flex items-center justify-between shrink-0">
+              <div>
+                <h3 className="text-lg font-extrabold text-slate-900">
+                  Update Listing GPS Location
+                </h3>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  {locationModalSpace.title}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setLocationModalSpace(null)}
+                className="p-2 rounded-full hover:bg-slate-100 text-slate-400 hover:text-slate-600 cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="p-4 sm:p-6 space-y-4 overflow-y-auto flex-1">
+              <GpsLocationCapture
+                gpsLocation={pendingGps}
+                onCapture={(coords) => {
+                  setLocationSaveError(null);
+                  setPendingGps(coords);
+                }}
+                onConfirm={() => {
+                  setLocationSaveError(null);
+                  setPendingGps((prev) => ({ ...prev, confirmed: true }));
+                }}
+                onClear={() =>
+                  setPendingGps({
+                    latitude: null,
+                    longitude: null,
+                    accuracy: null,
+                    capturedAt: null,
+                    confirmed: false,
+                  })
+                }
+              />
+
+              {locationSaveError && (
+                <p className="text-xs font-semibold text-red-600">
+                  {locationSaveError}
+                </p>
+              )}
+
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => setLocationModalSpace(null)}
+                  className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={!isConfirmedGpsCapture(pendingGps) || savingLocation}
+                  onClick={handleSaveUpdatedLocation}
+                  className="px-5 py-2 rounded-xl bg-[#2B7FFF] hover:bg-blue-600 disabled:bg-slate-300 disabled:cursor-not-allowed text-white text-xs font-bold cursor-pointer"
+                >
+                  {savingLocation ? "Saving..." : "Save Verified Location"}
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       )}

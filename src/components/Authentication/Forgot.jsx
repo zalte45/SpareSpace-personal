@@ -226,23 +226,23 @@ const Forgot = () => {
                 transition={Bounce}
             />
             {IsRight ? (
-                <div className='flex items-center justify-center w-screen h-screen'>
-                    <div className='flex-col  h-120 w-100 rounded-2xl shadow-2xl flex items-center justify-center gap-3'>
-                        <div className='flex items-center justify-center bg-[#EFF6FF] rounded-full w-12 py-3'><img src="/public/lock.svg" alt="" /></div>
-                        <div className='text-2xl font-semibold'>Forgot your Password ?</div>
-                        <div className='text-sm text-[#71717B]'>Enter your email address and we'll send you OTP</div>
-                        <div className='flex flex-col font'>
-                            <span className='font-semibold'>Email Address</span>
-                            <input className=' placeholder:text-[#71717B]  bg-[#F6F6F7] rounded-sm w-80 px-4 py-2 outline-white outline-1' type="text" name='email' id='' placeholder='Enter your email' value={Form.email} onChange={handleChange} />
+                <div className='flex items-center justify-center w-full min-h-dvh p-4'>
+                    <div className='flex-col w-full max-w-sm p-6 rounded-2xl shadow-2xl bg-white flex items-center justify-center gap-3'>
+                        <div className='flex items-center justify-center bg-[#EFF6FF] rounded-full w-12 h-12'><img src="/lock.svg" alt="Lock" /></div>
+                        <div className='text-xl sm:text-2xl font-semibold text-center'>Forgot your Password?</div>
+                        <div className='text-sm text-[#71717B] text-center'>Enter your email address and we'll send you an OTP</div>
+                        <div className='flex flex-col w-full gap-1'>
+                            <span className='font-semibold text-sm'>Email Address</span>
+                            <input className='placeholder:text-[#71717B] bg-[#F6F6F7] rounded-lg w-full min-h-[44px] px-4 py-2 outline-white outline-1' type="text" name='email' placeholder='Enter your email' value={Form.email} onChange={handleChange} />
                         </div>
-                        <div className='flex justify-center w-80'>
+                        <div className='flex justify-center w-full'>
                             <button
                                 onClick={sentOtp}
                                 disabled={isTimer || isOtpLoading}
-                                className={`flex items-center justify-center w-80 px-4 py-2 rounded-sm text-white
+                                className={`flex items-center justify-center w-full min-h-[44px] px-4 py-2 rounded-lg font-semibold text-white
                                         ${isTimer || isOtpLoading
                                         ? "bg-blue-400 cursor-not-allowed"
-                                        : "bg-[#2B7FFF] hover:scale-105"
+                                        : "bg-[#2B7FFF] hover:scale-[1.02]"
                                     }`}
                             >
                                 {isTimer
@@ -252,18 +252,18 @@ const Forgot = () => {
                                         : "Send OTP"}
                             </button>
                         </div>
-                        <div className='flex flex-col'>
-                            <span className='font-semibold'>
+                        <div className='flex flex-col w-full gap-1'>
+                            <span className='font-semibold text-sm'>
                                 Enter OTP
                             </span>
-                            <input className=' placeholder:text-[#71717B]  bg-[#F6F6F7] rounded-sm w-80 px-4 py-2 outline-white outline-1' type="text" name='otp' id='' placeholder='Enter OTP' value={Form.otp} onChange={handleChange} />
+                            <input className='placeholder:text-[#71717B] bg-[#F6F6F7] rounded-lg w-full min-h-[44px] px-4 py-2 outline-white outline-1' type="text" name='otp' placeholder='Enter OTP' value={Form.otp} onChange={handleChange} />
                         </div>
-                        <div className='flex items-center flex-col gap-2'>
-                            <button onClick={() => verifyOtp()} className='flex items-center justify-center w-80 bg-[#2B7FFF] px-4 py-2  rounded-sm cursor-pointer text-white hover:scale-105 transition-transform'>
+                        <div className='flex items-center flex-col gap-2 w-full'>
+                            <button onClick={() => verifyOtp()} className='flex items-center justify-center w-full min-h-[44px] bg-[#2B7FFF] px-4 py-2 rounded-lg font-semibold cursor-pointer text-white hover:scale-[1.02] transition-transform'>
                                 {isVerifyLoading ? <ThreeDot color="#ffff" size="small" text="" textColor="" /> : "Verify OTP"}
                             </button>
-                            <button className='w-80  px-4 py-2  cursor-pointer text-[#2B7FFF] flex flex-row items-center justify-center hover:scale-105 transition-transform'>
-                                <img src="/public/arrow-left.svg" alt="" />
+                            <button className='w-full min-h-[44px] px-4 py-2 cursor-pointer text-[#2B7FFF] flex flex-row items-center justify-center gap-1 hover:scale-[1.02] transition-transform'>
+                                <img src="/arrow-left.svg" alt="" />
                                 <Link to="/SignIn-Up" >
                                     Back to Login
                                 </Link>
@@ -274,27 +274,27 @@ const Forgot = () => {
                 </div>
             )
                 : (
-                    <div className='flex items-center justify-center w-screen h-screen'>
-                        <div className='flex-col  h-120 w-100 rounded-2xl shadow-2xl flex items-center justify-center gap-3'>
-                            <div className='flex items-center justify-center bg-[#EFF6FF] rounded-full w-12 py-3'> <img src="/public/lock.svg" alt="" /></div>
-                            <div className='text-2xl font-semibold'>Create new password</div>
-                            <div className='flex flex-col font'>
-                                <span className='font-semibold'>Enter new password</span>
-                                <input className=' placeholder:text-[#71717B]  bg-[#F6F6F7] rounded-sm w-80 px-4 py-2 outline-white outline-1' type="password" name='password' id='' placeholder='Enter new password' value={Form.password} onChange={handleChange} />
+                    <div className='flex items-center justify-center w-full min-h-dvh p-4'>
+                        <div className='flex-col w-full max-w-sm p-6 rounded-2xl shadow-2xl bg-white flex items-center justify-center gap-3'>
+                            <div className='flex items-center justify-center bg-[#EFF6FF] rounded-full w-12 h-12'> <img src="/lock.svg" alt="Lock" /></div>
+                            <div className='text-xl sm:text-2xl font-semibold text-center'>Create new password</div>
+                            <div className='flex flex-col w-full gap-1'>
+                                <span className='font-semibold text-sm'>Enter new password</span>
+                                <input className='placeholder:text-[#71717B] bg-[#F6F6F7] rounded-lg w-full min-h-[44px] px-4 py-2 outline-white outline-1' type="password" name='password' placeholder='Enter new password' value={Form.password} onChange={handleChange} />
                             </div>
 
-                            <div className='flex flex-col'>
-                                <span className='font-semibold'>
+                            <div className='flex flex-col w-full gap-1'>
+                                <span className='font-semibold text-sm'>
                                     Confirm password
                                 </span>
-                                <input className=' placeholder:text-[#71717B]  bg-[#F6F6F7] rounded-sm w-80 px-4 py-2 outline-white outline-1' type="password" name='confirmPassword' id='' placeholder='Re-enter your password' value={Form.confirmPassword} onChange={handleChange} />
+                                <input className='placeholder:text-[#71717B] bg-[#F6F6F7] rounded-lg w-full min-h-[44px] px-4 py-2 outline-white outline-1' type="password" name='confirmPassword' placeholder='Re-enter your password' value={Form.confirmPassword} onChange={handleChange} />
                             </div>
-                            <div className='flex items-center flex-col gap-2'>
-                                <button onClick={() => handleReset()} className='flex items-center justify-center w-80 bg-[#2B7FFF] px-4 py-2  rounded-sm cursor-pointer text-white hover:scale-105 transition-transform'>
+                            <div className='flex items-center flex-col gap-2 w-full'>
+                                <button onClick={() => handleReset()} className='flex items-center justify-center w-full min-h-[44px] bg-[#2B7FFF] px-4 py-2 rounded-lg font-semibold cursor-pointer text-white hover:scale-[1.02] transition-transform'>
                                     {isResetLoading ? <ThreeDot color="#ffff" size="small" text="" textColor="" /> : "Setup new password"}
                                 </button>
-                                <button className='w-80  px-4 py-2  cursor-pointer text-[#2B7FFF] flex flex-row items-center justify-center hover:scale-105 transition-transform'>
-                                    <img src="/public/arrow-left.svg" alt="" />
+                                <button className='w-full min-h-[44px] px-4 py-2 cursor-pointer text-[#2B7FFF] flex flex-row items-center justify-center gap-1 hover:scale-[1.02] transition-transform'>
+                                    <img src="/arrow-left.svg" alt="" />
                                     <Link to="/SignIn-Up" >
                                         Back to Login
                                     </Link>

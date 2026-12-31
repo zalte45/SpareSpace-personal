@@ -1,1 +1,17 @@
 @import "tailwindcss";
+
+html,
+body {
+  overflow-x: clip;
+  max-width: 100%;
+  -webkit-text-size-adjust: 100%;
+}
+
+/* Hide scrollbars cleanly on horizontal chip strips & chat streams */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}

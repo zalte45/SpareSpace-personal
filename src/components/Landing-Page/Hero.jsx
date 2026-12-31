@@ -124,12 +124,12 @@ const Hero = () => {
 
     return (
         <>
-            <div className='flex flex-row m-10 ml-20 h-[70vh] '>
-                <div className='w-[50%]  flex flex-col gap-9 '>
+            <div className='flex flex-col lg:flex-row items-center gap-8 lg:gap-12 px-4 sm:px-8 lg:px-16 xl:px-20 py-8 lg:py-12 min-h-[60vh] lg:min-h-[70vh] max-w-7xl mx-auto'>
+                <div className='w-full lg:w-1/2 flex flex-col gap-6 lg:gap-8'>
                     {/* Badge */}
                     <div 
                         ref={badgeRef} 
-                        className='bg-[#F4F4F5] w-70 text-center rounded-full text-[#2B7FFF] font-semibold'
+                        className='bg-[#F4F4F5] w-fit max-w-full px-4 py-1.5 text-xs sm:text-sm text-center rounded-full text-[#2B7FFF] font-semibold'
                     >
                         Neighborhood Storage Marketplace
                     </div>
@@ -137,7 +137,7 @@ const Hero = () => {
                     {/* Heading */}
                     <div 
                         ref={headingRef} 
-                        className='font-bold text-6xl flex flex-col '
+                        className='font-bold text-3xl sm:text-5xl xl:text-6xl leading-tight flex flex-col'
                     >
                         <span>
                             Turn Unused Space
@@ -150,75 +150,74 @@ const Hero = () => {
                     {/* Description Paragraph */}
                     <div 
                         ref={paragraphRef} 
-                        className='text-[#71717B] text-lg flex flex-col'
+                        className='text-[#71717B] text-base sm:text-lg max-w-xl'
                     >
-                        <span>Rent out garages, sheds,rooms and storage areas to trust</span>
-                        <span>people in your neighborhood</span>
+                        Rent out garages, sheds, rooms and storage areas to trusted people in your neighborhood.
                     </div>
 
                     {/* Action Buttons */}
-                    <div ref={buttonsRef} className='flex gap-3 '>
+                    <div ref={buttonsRef} className='flex flex-wrap gap-3'>
                         <button 
-                            id="hostBtn" 
-                            className='cursor-pointer gap-1 flex flex-row items-center px-4 w-40 bg-[#2B7FFF] py-4 rounded-full text-white hover:scale-105 hover:shadow-xl transition-all duration-300'
+                            id="findStorageBtn" 
+                            className='cursor-pointer gap-2 flex flex-row items-center justify-center px-5 min-h-[48px] bg-[#2B7FFF] py-3 rounded-full text-sm sm:text-base font-semibold text-white hover:scale-105 hover:shadow-xl transition-all duration-300'
                         >
                             <lord-icon
                                 src="https://cdn.lordicon.com/wjyqkiew.json"
                                 trigger="hover"
-                                target="#hostBtn"
+                                target="#findStorageBtn"
                                 colors="primary:#ffffff,secondary:#ffffff"
-                                style={{ width: "25px", height: "25px" }}
+                                style={{ width: "22px", height: "22px" }}
                             />
                             <span>
                                 Find Storage
                             </span>
                         </button>
                         <button
-                            id="hostBtn"
-                            className="cursor-pointer flex items-center gap-1 rounded-full text-[#2B7FFF] hover:scale-105 hover:shadow-md transition-all duration-300"
+                            id="becomeHostBtn"
+                            className="cursor-pointer flex items-center justify-center gap-2 px-5 min-h-[48px] rounded-full border border-[#2B7FFF]/20 bg-white text-sm sm:text-base font-semibold text-[#2B7FFF] hover:scale-105 hover:shadow-md transition-all duration-300"
                         >
                             <lord-icon
                                 src="https://cdn.lordicon.com/jeuxydnh.json"
                                 trigger="loop-on-hover"
-                                target="#hostBtn"
+                                target="#becomeHostBtn"
                                 colors="primary:#2b7fff,secondary:#2b7fff"
-                                style={{ width: "25px", height: "25px" }}
+                                style={{ width: "22px", height: "22px" }}
                             />
                             <span>Become a Host</span>
                         </button>
                     </div>
 
                     {/* Stats */}
-                    <div ref={statsRef} className='flex flex-row items-center gap-8'>
+                    <div ref={statsRef} className='flex flex-wrap items-center gap-6 sm:gap-8'>
                         <div className='flex flex-col'>
-                            <span ref={stat1Ref} className='text-3xl font-bold'>12k+</span>
-                            <span className='text-[#71717B]'>Active Spaces</span>
+                            <span ref={stat1Ref} className='text-2xl sm:text-3xl font-bold'>12k+</span>
+                            <span className='text-xs sm:text-sm text-[#71717B]'>Active Spaces</span>
                         </div>
                         <div className='flex flex-col'>
-                            <span ref={stat2Ref} className='text-3xl font-bold'>8k+</span>
-                            <span className='text-[#71717B]'>Happy Hosts</span>
+                            <span ref={stat2Ref} className='text-2xl sm:text-3xl font-bold'>8k+</span>
+                            <span className='text-xs sm:text-sm text-[#71717B]'>Happy Hosts</span>
                         </div>
                         <div className='flex flex-col'>
-                            <span className='text-3xl font-bold flex flex-row items-center gap-1'>
+                            <span className='text-2xl sm:text-3xl font-bold flex flex-row items-center gap-1'>
                                 <span ref={stat3Ref}>
                                     4.9
                                 </span>
                                 <span>
-                                    <img className='w-4' src="./star.svg" alt="" />
+                                    <img className='w-4' src="./star.svg" alt="Star" />
                                 </span>
                             </span>
-                            <span className='text-[#71717B]'>Avg Rating</span>
+                            <span className='text-xs sm:text-sm text-[#71717B]'>Avg Rating</span>
                         </div>
                     </div>
                 </div>
                 
                 {/* Hero Image */}
-                <div className='w-[50%]  flex items-center justify-center '>
+                <div className='w-full lg:w-1/2 flex items-center justify-center'>
                     <img 
                         ref={imageRef} 
-                        className='h-123 rounded-4xl shadow-2xl' 
+                        className='w-full max-w-lg lg:max-w-none h-64 sm:h-80 lg:h-[460px] object-cover rounded-3xl lg:rounded-4xl shadow-2xl' 
                         src="./garage.jpg" 
-                        alt="an garage img" 
+                        alt="Clean residential storage garage" 
                     />
                 </div>
             </div>

@@ -6,6 +6,8 @@ import {
   cancelBooking,
   clearSelectedBooking,
 } from "../../../redux/features/Booking/bookingSlice";
+import LocationMap from "../../Location/LocationMap";
+import { formatApproximateLocation } from "../../../utils/gps";
 import {
   ChevronLeft,
   MapPin,
@@ -14,6 +16,10 @@ import {
   FileText,
   Loader2,
   AlertCircle,
+  ExternalLink,
+  Lock,
+  ShieldCheck,
+  AlertTriangle,
 } from "lucide-react";
 
 const formatDate = (dateStr) => {
@@ -76,6 +82,9 @@ const BookingDetails = () => {
   const b = selectedBooking;
   const listing = b.listing || {};
   const host = b.host || listing.owner || {};
+  const exactLocation = listing.exactLocation || null;
+  const canShowExact = Boolean(listing.canAccessExactLocation && exactLocation);
+  const approximateLabel = formatApproximateLocation(listing);
 
   const handleCancel = async () => {
     if (window.confirm("Are you sure you want to cancel this booking?")) {
@@ -146,14 +155,94 @@ const BookingDetails = () => {
             <h2 className="text-lg font-bold text-gray-900">
               {listing.title || "Untitled Space"}
             </h2>
-            <div className="flex items-center gap-1.5 text-xs text-gray-500">
+            <div className="flex items-center gap-1.5 text-xs text-gray-500 flex-wrap">
               <MapPin size={14} className="text-gray-400" />
               <span>
-                {listing.street}, {listing.city}, {listing.state} - {listing.pincode}
+                {canShowExact
+                  ? `${exactLocation.street || ""}, ${exactLocation.city}, ${exactLocation.state} - ${exactLocation.pincode}`
+                  : `${approximateLabel}${listing.pincode ? ` (${listing.pincode})` : ""} • Approximate`}
               </span>
+            </div>
+            <div className="flex items-center gap-2 pt-0.5">
+              {listing.isRealGpsVerified ??
+              (listing.locationVerified &&
+                listing.locationSource === "browser_gps" &&
+                !listing.isTestData) ? (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] font-bold">
+                  <ShieldCheck size={11} />
+                  GPS Verified
+                </span>
+              ) : listing.locationStatus === "test_fixture" ||
+                (listing.locationVerified &&
+                  (listing.isTestData ||
+                    listing.locationSource === "test_seed" ||
+                    listing.locationSource === "test_seed_fixture")) ? (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-700 text-[10px] font-bold">
+                  <AlertTriangle size={11} />
+                  Dev Fixture (Not Real GPS)
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-bold">
+                  <AlertTriangle size={11} />
+                  Unverified Location
+                </span>
+              )}
             </div>
           </div>
         </div>
+
+        {/* Exact Location Access (Authorized Confirmed Bookings Only) */}
+        {canShowExact ? (
+          <div className="bg-slate-50 rounded-2xl border border-slate-200/80 p-4 space-y-3">
+            <div className="flex items-center justify-between flex-wrap gap-2">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
+                <MapPin size={14} className="text-[#2B7FFF]" />
+                Exact Storage Location
+              </h3>
+              {(exactLocation.googleDirectionsUrl || exactLocation.googleMapsUrl) && (
+                <a
+                  href={exactLocation.googleDirectionsUrl || exactLocation.googleMapsUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#2B7FFF] hover:bg-blue-600 text-white text-[11px] font-bold transition"
+                >
+                  Get Directions
+                  <ExternalLink size={12} />
+                </a>
+              )}
+            </div>
+
+            {exactLocation.latitude != null && exactLocation.longitude != null && (
+              <LocationMap
+                latitude={Number(exactLocation.latitude)}
+                longitude={Number(exactLocation.longitude)}
+                accuracy={Number(exactLocation.gpsAccuracy) || 25}
+                heightClass="h-48"
+                label={listing.title || "Confirmed booking location"}
+              />
+            )}
+
+            <p className="text-xs text-slate-600 font-medium">
+              {exactLocation.street}, {exactLocation.city}, {exactLocation.state} -{" "}
+              {exactLocation.pincode}
+              {exactLocation.latitude != null && exactLocation.longitude != null && (
+                <span className="font-mono text-[11px] text-slate-500 ml-2">
+                  ({Number(exactLocation.latitude).toFixed(6)},{" "}
+                  {Number(exactLocation.longitude).toFixed(6)})
+                </span>
+              )}
+            </p>
+          </div>
+        ) : (
+          <div className="rounded-2xl bg-slate-50 border border-slate-200 px-4 py-3 flex items-center gap-2.5 text-xs text-slate-600">
+            <Lock size={15} className="text-slate-400 shrink-0" />
+            <span>
+              Exact GPS coordinates and directions are only available for confirmed,
+              active, or completed bookings with successful payment (and are hidden for
+              pending, failed, cancelled, refunded, or expired bookings).
+            </span>
+          </div>
+        )}
 
         {/* Rental Period */}
         <div className="bg-gray-50 rounded-2xl p-4 border border-gray-100 grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">

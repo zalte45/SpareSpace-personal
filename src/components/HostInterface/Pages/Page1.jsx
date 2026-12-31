@@ -1,5 +1,13 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { motion } from 'framer-motion';
+import { useDispatch } from 'react-redux';
+import {
+  setGpsLocation,
+  confirmGpsLocation,
+  clearGpsLocation
+} from '../../../redux/features/Form/formSlice';
+import GpsLocationCapture from '../../Location/GpsLocationCapture';
+import { isConfirmedGpsCapture } from '../../../utils/gps';
 import {
   ArrowLeft,
   Check,
@@ -9,11 +17,13 @@ import {
   Car,
   Package,
   Building,
-  MapPin,
-  Sparkles
+  Sparkles,
+  AlertCircle
 } from 'lucide-react';
 
-const Page1 = ({ setActivePage, ActivePage, progress, setProgress,formData,handleChangeForm,checkListItems,setCheckListItems,handleSaveDraft }) => {
+const Page1 = ({ setActivePage, ActivePage, progress, formData, handleChangeForm, checkListItems, handleSaveDraft }) => {
+  const dispatch = useDispatch();
+  const [gpsNotice, setGpsNotice] = useState('');
 
  
   
@@ -28,14 +38,16 @@ const Page1 = ({ setActivePage, ActivePage, progress, setProgress,formData,handl
     { id: 5, label: 'Review' }
   ];
 
-  // Category cards definition with icons and short descriptions
+  // Category cards definition matching canonical backend categories
   const categories = [
-    { id: 'garage', label: 'Garage', icon: Warehouse, description: 'Secure enclosed garage space' },
-    { id: 'attic', label: 'Attic', icon: Home, description: 'Dry, elevated loft or attic space' },
-    { id: 'basement', label: 'Basement', icon: Layers, description: 'Cool, subterranean basement storage' },
-    { id: 'parking', label: 'Parking', icon: Car, description: 'Open driveway or private parking slot' },
-    { id: 'storage_unit', label: 'Storage Unit', icon: Package, description: 'Self-contained lockable container' },
-    { id: 'warehouse', label: 'Warehouse', icon: Building, description: 'Large scale commercial warehouse' }
+    { id: 'Garage', label: 'Garage', icon: Warehouse, description: 'Secure enclosed garage space' },
+    { id: 'Room', label: 'Spare Room', icon: Home, description: 'Private indoor storage room' },
+    { id: 'Attic', label: 'Attic', icon: Home, description: 'Dry, elevated loft or attic space' },
+    { id: 'Basement', label: 'Basement', icon: Layers, description: 'Cool, subterranean basement storage' },
+    { id: 'Parking', label: 'Parking', icon: Car, description: 'Open driveway or private parking slot' },
+    { id: 'Storage Unit', label: 'Storage Unit', icon: Package, description: 'Self-contained lockable container' },
+    { id: 'Warehouse', label: 'Warehouse', icon: Building, description: 'Large scale commercial warehouse' },
+    { id: 'Shed', label: 'Shed', icon: Package, description: 'Weatherproof outdoor storage shed' }
   ];
 
 
@@ -85,7 +97,7 @@ const Page1 = ({ setActivePage, ActivePage, progress, setProgress,formData,handl
       animate="visible"
       className="h-full overflow-y-auto bg-[#FBFDFE] text-slate-800 font-sans selection:bg-[#2B7FFF]/10 selection:text-[#2B7FFF] scrollbar-thin"
     >
-      <div className="max-w-7xl mx-auto px-6 py-8 space-y-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-5 sm:py-8 space-y-6 sm:space-y-8">
 
         {/* 1. PAGE HEADER */}
         <motion.header variants={headerVariants} className="space-y-4">
@@ -282,37 +294,68 @@ const Page1 = ({ setActivePage, ActivePage, progress, setProgress,formData,handl
                       />
                     </div>
                   </div>
+
+                  {/* Mandatory GPS Location Capture */}
+                  <div className="pt-2 space-y-2">
+                    <GpsLocationCapture
+                      gpsLocation={formData.gpsLocation}
+                      onCapture={(coords) => {
+                        setGpsNotice('');
+                        dispatch(setGpsLocation(coords));
+                      }}
+                      onConfirm={() => {
+                        setGpsNotice('');
+                        dispatch(confirmGpsLocation());
+                      }}
+                      onClear={() => dispatch(clearGpsLocation())}
+                    />
+                    {gpsNotice && (
+                      <div className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-amber-50 border border-amber-200 text-xs font-semibold text-amber-800">
+                        <AlertCircle className="w-4 h-4 shrink-0 text-amber-600" />
+                        <span>{gpsNotice}</span>
+                      </div>
+                    )}
+                  </div>
                 </div>
 
               </div>
 
               {/* Navigation Controls inside card */}
-              <div className="flex items-center justify-between pt-6 border-t border-slate-100">
+              <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3 pt-6 border-t border-slate-100">
                 <button
                   type="button"
                   disabled
-                  className="px-6 py-3 text-sm font-semibold text-slate-400 bg-slate-50 border border-slate-100 rounded-xl cursor-not-allowed"
+                  className="w-full sm:w-auto px-6 py-3 min-h-[44px] text-sm font-semibold text-slate-400 bg-slate-50 border border-slate-100 rounded-xl cursor-not-allowed"
                 >
                   Previous
                 </button>
 
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-2 sm:gap-3 w-full sm:w-auto">
                   <motion.button
                     type="button"
                     onClick={handleSaveDraft}
                     whileHover={{ scale: 1.02 }}
                     whileTap={{ scale: 0.98 }}
-                    className="px-6 py-3 text-sm font-semibold text-slate-600 bg-white hover:bg-slate-50 rounded-xl border border-slate-200 transition-colors cursor-pointer"
+                    className="flex-1 sm:flex-initial px-4 sm:px-6 py-3 min-h-[44px] text-sm font-semibold text-slate-600 bg-white hover:bg-slate-50 rounded-xl border border-slate-200 transition-colors cursor-pointer"
                   >
                     Save Draft
                   </motion.button>
 
                   <motion.button
-                    onClick={() => setActivePage(ActivePage + 1)}
+                    onClick={() => {
+                      if (!isConfirmedGpsCapture(formData.gpsLocation)) {
+                        setGpsNotice(
+                          'Please capture and confirm your storage space GPS location before proceeding.'
+                        );
+                        return;
+                      }
+                      setGpsNotice('');
+                      setActivePage(ActivePage + 1);
+                    }}
                     type="button"
                     whileHover={{ scale: 1.02 }}
                     whileTap={{ scale: 0.98 }}
-                    className="px-6 py-3 text-sm font-semibold text-white bg-[#2B7FFF] hover:bg-[#1A6EEE] rounded-xl flex items-center gap-2 shadow-[0_4px_15px_rgba(43,127,255,0.18)] transition-colors cursor-pointer"
+                    className="flex-1 sm:flex-initial px-5 sm:px-6 py-3 min-h-[44px] text-sm font-semibold text-white bg-[#2B7FFF] hover:bg-[#1A6EEE] rounded-xl flex items-center justify-center gap-2 shadow-[0_4px_15px_rgba(43,127,255,0.18)] transition-colors cursor-pointer"
                   >
                     Next <span>→</span>
                   </motion.button>

@@ -127,7 +127,7 @@ const SignIn = (props) => {
   };
 
   return (
-    <div className='flex h-screen items-center justify-center text-black'>
+    <div className='flex min-h-dvh items-center justify-center p-4 text-black'>
       <ToastContainer
         position="top-right"
         autoClose={5000}
@@ -142,7 +142,7 @@ const SignIn = (props) => {
         transition={Bounce}
       />
 
-      <div className="px-2 py-5 min-h-110 w-90 rounded-3xl bg-white/40 backdrop-blur-md border border-white/10 shadow-2xl hover:transition-all duration-300">
+      <div className="px-4 sm:px-6 py-6 w-full max-w-sm rounded-3xl bg-white/85 backdrop-blur-md border border-white/20 shadow-2xl transition-all duration-300">
 
         <div className='flex flex-col items-center gap-2'>
           <span>
@@ -164,11 +164,11 @@ const SignIn = (props) => {
           <div className='flex flex-col items-start px-3 w-full py-2 gap-2'>
 
             {/* EMAIL FIELD */}
-            <div className='flex flex-col items-start gap-1 text-black'>
-              <span className='px-2 text-black text-sm font-semibold'>Email</span>
+            <div className='flex flex-col items-start gap-1 text-black w-full'>
+              <span className='px-1 text-black text-sm font-semibold'>Email</span>
 
               <input
-                className={`relative placeholder:text-[#71717B] bg-[#F6F6F7] rounded-sm w-80 px-4 py-2 outline-1 ${
+                className={`relative placeholder:text-[#71717B] bg-[#F6F6F7] rounded-lg w-full min-h-[44px] px-4 py-2 outline-1 ${
                   errors.email ? 'outline-red-500 border border-red-500' : 'outline-white'
                 }`}
                 type="email"
@@ -186,14 +186,14 @@ const SignIn = (props) => {
             </div>
 
             {/* PASSWORD FIELD */}
-            <div className='flex flex-col items-start gap-1 text-black'>
-              <span className='px-2 text-black text-sm font-semibold'>
+            <div className='flex flex-col items-start gap-1 text-black w-full'>
+              <span className='px-1 text-black text-sm font-semibold'>
                 Password
               </span>
 
-              <div className='relative w-80'>
+              <div className='relative w-full'>
                 <input
-                  className={`placeholder:text-[#71717B] bg-[#F6F6F7] rounded-sm w-full pl-4 pr-10 py-2 outline-1 ${
+                  className={`placeholder:text-[#71717B] bg-[#F6F6F7] rounded-lg w-full min-h-[44px] pl-4 pr-11 py-2 outline-1 ${
                     errors.password ? 'outline-red-500 border border-red-500' : 'outline-white'
                   }`}
                   type={showPassword ? "text" : "password"}
@@ -208,7 +208,7 @@ const SignIn = (props) => {
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
                   aria-label={showPassword ? "Hide password" : "Show password"}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[#71717B] hover:text-black cursor-pointer"
+                  className="absolute right-1.5 top-1/2 -translate-y-1/2 min-w-[36px] min-h-[36px] flex items-center justify-center text-[#71717B] hover:text-black cursor-pointer"
                 >
                   {showPassword ? (
                     /* Eye Off SVG */
@@ -228,7 +228,7 @@ const SignIn = (props) => {
               </div>
 
               {errors.password && (
-                <span className='px-2 text-xs text-red-500 font-medium'>
+                <span className='px-1 text-xs text-red-500 font-medium'>
                   {errors.password}
                 </span>
               )}
@@ -237,12 +237,12 @@ const SignIn = (props) => {
           </div>
 
           {/* SUBMIT BUTTON */}
-          <div className='flex justify-evenly w-80 mt-3 items-center ml-3'>
+          <div className='flex justify-center w-full mt-3 px-3'>
             <button
               type="submit"
               disabled={isLoading}
               onKeyDown={handleKeyDown}
-              className="flex items-center justify-center w-80 bg-[#2B7FFF] py-2 rounded-sm cursor-pointer text-white hover:scale-105 transition-transform disabled:opacity-70 disabled:cursor-not-allowed"
+              className="flex items-center justify-center w-full min-h-[44px] bg-[#2B7FFF] py-2.5 rounded-lg font-semibold cursor-pointer text-white hover:scale-[1.02] transition-transform disabled:opacity-70 disabled:cursor-not-allowed"
             >
               {isLoading ? (
                 <ThreeDot color="#ffff" size="small" text="" textColor="" />

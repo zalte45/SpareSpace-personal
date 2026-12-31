@@ -150,14 +150,14 @@ const MyBookings = () => {
                 key={b._id}
                 className="bg-white rounded-2xl border border-gray-100 p-4 sm:p-5 flex flex-col sm:flex-row gap-5 items-start sm:items-center justify-between shadow-xs hover:shadow-md transition-all"
               >
-                <div className="flex items-center gap-4">
+                <div className="flex items-start gap-3 sm:gap-4 w-full sm:w-auto min-w-0">
                   <img
                     src={image}
                     alt={listing.title || "Space"}
-                    className="w-24 h-24 rounded-xl object-cover shrink-0 bg-gray-100"
+                    className="w-20 h-20 sm:w-24 sm:h-24 rounded-xl object-cover shrink-0 bg-gray-100"
                   />
-                  <div className="space-y-1.5">
-                    <div className="flex items-center gap-2">
+                  <div className="space-y-1.5 min-w-0 flex-1">
+                    <div className="flex items-center gap-2 flex-wrap">
                       {getStatusBadge(b.bookingStatus)}
                       <span className="text-xs text-gray-400 font-mono">
                         ID: {b.id != null ? String(b.id).substring(0, 8) : "N/A"}

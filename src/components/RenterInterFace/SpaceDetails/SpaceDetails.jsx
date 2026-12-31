@@ -6,11 +6,13 @@ import ImageGallery from "./ImageGallery";
 import BookingCard from "./BookingCard";
 import ReviewSection from "./ReviewSection";
 import ReportModal from "./ReportModal";
+import GoogleLocationPreview from "../../Maps/GoogleLocationPreview";
+import listingApi from "../../../api/listingApi";
+import { formatApproximateLocation } from "../../../utils/gps";
 import {
   MapPin,
-  Shield,
-  Clock,
-  Maximize2,
+  ShieldCheck,
+  AlertTriangle,
   CheckCircle2,
   AlertCircle,
   MessageSquare,
@@ -18,8 +20,6 @@ import {
   Flag,
   ChevronLeft,
   Loader2,
-  Info,
-  Calendar,
   Lock,
 } from "lucide-react";
 
@@ -35,6 +35,12 @@ const SpaceDetails = () => {
   const currentUserId = useSelector((state) => state.loginInfo?.id);
 
   const [reportModalOpen, setReportModalOpen] = useState(false);
+  const [exactLocationState, setExactLocationState] = useState({
+    listingId: null,
+    data: null,
+  });
+  const [exactLocationLoading, setExactLocationLoading] = useState(false);
+  const [exactLocationError, setExactLocationError] = useState(null);
 
   useEffect(() => {
     if (listingId) {
@@ -80,6 +86,46 @@ const SpaceDetails = () => {
   const isOwnListing = Boolean(
     isLoggedIn && currentUserId && resolvedOwnerId && currentUserId === resolvedOwnerId
   );
+  const isRealGpsVerified = Boolean(
+    listing.isRealGpsVerified ??
+      (listing.locationVerified &&
+        listing.locationSource === "browser_gps" &&
+        !listing.isTestData)
+  );
+  const isTestFixture = Boolean(
+    listing.locationStatus === "test_fixture" ||
+      (listing.locationVerified &&
+        (listing.isTestData ||
+          listing.locationSource === "test_seed" ||
+          listing.locationSource === "test_seed_fixture"))
+  );
+  const canViewExact = Boolean(listing.canAccessExactLocation || isOwnListing);
+  const approximateLabel = formatApproximateLocation(listing);
+  const approximatePincode =
+    listing.approximateLocation?.pincode || listing.pincode || "";
+
+  const exactLocation =
+    exactLocationState.listingId === resolvedListingId
+      ? exactLocationState.data
+      : null;
+
+  const handleLoadExactLocation = async () => {
+    setExactLocationError(null);
+    setExactLocationLoading(true);
+    try {
+      const res = await listingApi.getListingExactLocation(resolvedListingId);
+      setExactLocationState({
+        listingId: resolvedListingId,
+        data: res?.location || null,
+      });
+    } catch (err) {
+      setExactLocationError(
+        err?.message || "You are not authorized to view the exact location."
+      );
+    } finally {
+      setExactLocationLoading(false);
+    }
+  };
 
   const handleMessageHost = () => {
     if (!isLoggedIn) {
@@ -135,11 +181,45 @@ const SpaceDetails = () => {
               {listing.title}
             </h1>
 
-            <div className="flex items-center gap-1.5 text-sm text-gray-500">
+            <div className="flex items-center gap-1.5 text-sm text-gray-500 flex-wrap">
               <MapPin size={16} className="text-[#2B7FFF] shrink-0" />
               <span>
-                {listing.street}, {listing.city}, {listing.state} - {listing.pincode}
+                Approximate location: <strong className="text-gray-800">{approximateLabel}</strong>
+                {approximatePincode ? ` (${approximatePincode})` : ""}
               </span>
+            </div>
+
+            {/* GPS Verification Status Banner */}
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              {isRealGpsVerified ? (
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold">
+                  <ShieldCheck size={14} />
+                  GPS Verified Location
+                </span>
+              ) : isTestFixture ? (
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-700 text-xs font-bold">
+                  <AlertTriangle size={14} />
+                  Simulated Fixture (Not Real GPS)
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold">
+                  <AlertTriangle size={14} />
+                  Location Not GPS Verified
+                </span>
+              )}
+
+              {listing.isTestData && (
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-100 border border-slate-200 text-slate-600 text-[11px] font-bold">
+                  Test Listing
+                </span>
+              )}
+
+              {(listing.locationSource === "test_seed" ||
+                listing.locationSource === "test_seed_fixture") && (
+                <span className="text-[11px] text-slate-500 font-medium">
+                  Simulated seed coordinates (not browser GPS captured)
+                </span>
+              )}
             </div>
 
             {/* Overview Key Badges */}
@@ -172,6 +252,93 @@ const SpaceDetails = () => {
                 </span>
               </div>
             </div>
+          </div>
+
+          {/* Location Preview & Exact Navigation Section */}
+          <div className="bg-white rounded-3xl border border-gray-100 p-6 sm:p-8 space-y-4 shadow-xs">
+            <div className="flex items-center justify-between flex-wrap gap-2">
+              <h2 className="text-lg font-bold text-gray-900 flex items-center gap-2">
+                <MapPin size={18} className="text-[#2B7FFF]" />
+                Location
+              </h2>
+              {isRealGpsVerified ? (
+                <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full">
+                  <ShieldCheck size={13} />
+                  Verified
+                </span>
+              ) : isTestFixture ? (
+                <span className="inline-flex items-center gap-1 text-[11px] font-bold text-indigo-700 bg-indigo-50 border border-indigo-200 px-2.5 py-1 rounded-full">
+                  <AlertTriangle size={13} />
+                  Dev Fixture
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-full">
+                  <AlertTriangle size={13} />
+                  Unverified
+                </span>
+              )}
+            </div>
+
+            <p className="text-sm text-gray-600">
+              {exactLocation ? (
+                <>Exact storage location unlocked for your authorized access.</>
+              ) : (
+                <>
+                  Approximate area:{" "}
+                  <strong className="text-gray-900">{approximateLabel}</strong>
+                  {approximatePincode ? ` - ${approximatePincode}` : ""}. For host
+                  privacy, exact coordinates and street address are hidden until you
+                  have an authorized confirmed, paid booking.
+                </>
+              )}
+            </p>
+
+            {/* Google Maps Preview (Approximate publicly, Exact + Get Directions after auth) */}
+            <GoogleLocationPreview
+              approximateCoordinates={listing.approximateCoordinates}
+              approximateLabel={approximateLabel}
+              exactLocation={exactLocation}
+              listingTitle={listing.title}
+              heightClass="h-64"
+            />
+
+            {canViewExact ? (
+              !exactLocation && (
+                <div className="space-y-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={handleLoadExactLocation}
+                    disabled={exactLocationLoading}
+                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#E9F2FF] hover:bg-[#2B7FFF] text-[#2B7FFF] hover:text-white text-xs font-bold transition cursor-pointer disabled:opacity-60"
+                  >
+                    {exactLocationLoading ? (
+                      <>
+                        <Loader2 size={15} className="animate-spin" />
+                        Verifying access...
+                      </>
+                    ) : (
+                      <>
+                        <MapPin size={15} />
+                        Reveal Exact Location & Directions
+                      </>
+                    )}
+                  </button>
+                  {exactLocationError && (
+                    <p className="text-xs text-red-600 font-medium">
+                      {exactLocationError}
+                    </p>
+                  )}
+                </div>
+              )
+            ) : (
+              <div className="flex items-center gap-2.5 rounded-2xl bg-slate-50 border border-slate-200 px-4 py-3 text-xs text-slate-600">
+                <Lock size={15} className="text-slate-400 shrink-0" />
+                <span>
+                  Exact GPS coordinates and Get Directions unlock automatically after
+                  your booking is confirmed and payment succeeds.
+                </span>
+              </div>
+            )}
           </div>
 
           {/* Description */}

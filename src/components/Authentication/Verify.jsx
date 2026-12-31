@@ -68,7 +68,7 @@ const Verify = () => {
     };
 
     return (
-        <div className='flex h-screen items-center justify-center text-black'>
+        <div className='flex min-h-dvh items-center justify-center p-4 text-black'>
             <ToastContainer
                 position="top-right"
                 autoClose={5000}
@@ -82,7 +82,7 @@ const Verify = () => {
                 theme="light"
                 transition={Bounce}
             />
-            <div className="flex flex-col items-center justify-between py-6 px-4 h-90 w-90 rounded-3xl bg-white/40 backdrop-blur-md border border-white/10 shadow-2xl">
+            <div className="flex flex-col items-center justify-between py-6 px-5 w-full max-w-sm min-h-[340px] rounded-3xl bg-white/85 backdrop-blur-md border border-white/20 shadow-2xl">
                 <div className='flex flex-col items-center gap-2'>
                     <span><img className='pt-2 w-10 invert' src="/box-stroke-rounded.svg" alt="" /></span>
                     <span className='text-2xl font-bold text-black'>Verify Email</span>
@@ -91,7 +91,7 @@ const Verify = () => {
 
                 <div className='flex justify-center w-full py-4'>
                     <input
-                        className='bg-[#F6F6F7] text-center text-2xl tracking-widest font-bold rounded-lg w-64 py-3 outline-none focus:ring-2 focus:ring-[#2B7FFF] border border-gray-200'
+                        className='bg-[#F6F6F7] text-center text-2xl tracking-widest font-bold rounded-lg w-full max-w-[260px] py-3 outline-none focus:ring-2 focus:ring-[#2B7FFF] border border-gray-200'
                         type="text"
                         maxLength="6"
                         placeholder="••••"
@@ -102,7 +102,7 @@ const Verify = () => {
 
                 <button
                     onClick={submit}
-                    className='flex items-center justify-center w-80 bg-[#2B7FFF] py-2.5 rounded-lg cursor-pointer text-white font-medium hover:bg-blue-600 transition-colors shadow-sm'
+                    className='flex items-center justify-center w-full min-h-[44px] bg-[#2B7FFF] py-2.5 rounded-lg cursor-pointer text-white font-medium hover:bg-blue-600 transition-colors shadow-sm'
                 >
                     {isLoading ? <ThreeDot color="#ffff" size="small" text="" textColor="" /> : "Verify & Continue"}
                 </button>

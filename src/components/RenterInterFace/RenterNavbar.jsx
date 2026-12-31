@@ -206,10 +206,24 @@ const RenterNavbar = () => {
           </div>
 
           {/* Mobile menu button */}
-          <div className="md:hidden flex items-center gap-2">
+          <div className="md:hidden flex items-center gap-1.5">
+            {isLoggedIn && unreadMessages > 0 && (
+              <Link
+                to="/messages"
+                aria-label={`${unreadMessages} unread messages`}
+                className="relative min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-gray-600 hover:bg-gray-100"
+              >
+                <MessageSquare size={20} />
+                <span className="absolute top-1.5 right-1.5 min-w-[16px] h-[16px] px-1 rounded-full bg-[#2B7FFF] text-white text-[9px] font-bold flex items-center justify-center">
+                  {unreadMessages > 99 ? "99+" : unreadMessages}
+                </span>
+              </Link>
+            )}
             <button
+              type="button"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="p-2 rounded-xl text-gray-600 hover:bg-gray-100"
+              aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
+              className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-gray-600 hover:bg-gray-100 cursor-pointer"
             >
               {mobileMenuOpen ? <X size={24} /> : <MenuIcon size={24} />}
             </button>

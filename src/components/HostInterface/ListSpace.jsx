@@ -4,6 +4,7 @@ import { useSelector } from 'react-redux'
 import { useDispatch } from 'react-redux'
 import { updateField, resetForm, loadDraft } from '../../redux/features/Form/formSlice'
 import { createListing } from '../../redux/features/Listing/listingSlice'
+import { isConfirmedGpsCapture } from '../../utils/gps'
 import Page1 from './Pages/Page1'
 import Page2 from './Pages/Page2'
 import Page3 from './Pages/Page3'
@@ -13,18 +14,15 @@ import Page5 from './Pages/Page5'
 const ListSpace = () => {
   const dispatch = useDispatch()
   const [ActivePage, setActivePage] = useState(1)
-  const [progress, setProgress] = useState(100)
-  useEffect(() => {
-    console.log(formData)
-  }, []);
-
-
+  const [progress, setProgress] = useState(0)
+  const [publishing, setPublishing] = useState(false)
   const formData = useSelector((state) => state.form)
   const [checkListItems, setCheckListItems] = useState([
     { id: 'title', label: 'Title', completed: false },
     { id: 'description', label: 'Description', completed: false },
     { id: 'category', label: 'Category', completed: false },
     { id: 'address', label: 'Address', completed: false },
+    { id: 'gps', label: 'GPS Location', completed: false },
     { id: 'images', label: 'Images', completed: false },
     { id: 'details', label: 'Details', completed: false },
     { id: 'availability', label: 'Availability', completed: false },
@@ -79,9 +77,10 @@ const ListSpace = () => {
       formData.city.trim().length > 0 &&
       formData.state.trim().length > 0 &&
       formData.pincode.trim().length > 0;
+    const gpsCompleted = isConfirmedGpsCapture(formData.gpsLocation);
     const imagesCompleted = formData.images.length > 0;
-    const detailsCompleted = formData.area.trim().length > 0 &&
-      formData.price.trim().length > 0 &&
+    const detailsCompleted = String(formData.area || "").trim().length > 0 &&
+      String(formData.price || "").trim().length > 0 &&
       formData.accessHours !== "";
     const availabilityCompleted = formData.availableFrom !== "" &&
       formData.availableUntil !== "";
@@ -91,22 +90,21 @@ const ListSpace = () => {
       (descCompleted ? 5 : 0) +
       (categoryCompleted ? 5 : 0) +
       (addressCompleted ? 5 : 0) +
-      (imagesCompleted ? 20 : 0) +
-      (detailsCompleted ? 20 : 0) +
-      (availabilityCompleted ? 20 : 0) +
+      (gpsCompleted ? 15 : 0) +
+      (imagesCompleted ? 15 : 0) +
+      (detailsCompleted ? 15 : 0) +
+      (availabilityCompleted ? 15 : 0) +
       (reviewCompleted ? 20 : 0);
 
 
     setProgress(newProgress);
-
-
-
 
     setCheckListItems([
       { id: 'title', label: 'Title', completed: titleCompleted },
       { id: 'description', label: 'Description', completed: descCompleted },
       { id: 'category', label: 'Category', completed: categoryCompleted },
       { id: 'address', label: 'Address', completed: addressCompleted },
+      { id: 'gps', label: 'GPS Location', completed: gpsCompleted },
       { id: 'images', label: 'Images', completed: imagesCompleted },
       { id: 'details', label: 'Details', completed: detailsCompleted },
       { id: 'availability', label: 'Availability', completed: availabilityCompleted },
@@ -125,10 +123,17 @@ const ListSpace = () => {
   };
 
   const handlePublish = async () => {
-    localStorage.removeItem("space_listing_draft");
-    dispatch(resetForm());
-    alert("Listing published successfully!");
-    setActivePage(1);
+    if (publishing) return;
+
+    // Mandatory GPS check before submission (backend also enforces this strictly)
+    if (!isConfirmedGpsCapture(formData.gpsLocation)) {
+      alert(
+        "Please capture and confirm your storage space GPS location in Step 1 before publishing."
+      );
+      setActivePage(1);
+      return;
+    }
+
     const newFormData = new FormData();
 
     // Images
@@ -147,38 +152,49 @@ const ListSpace = () => {
     newFormData.append("state", formData.state);
     newFormData.append("pincode", formData.pincode);
 
+    // GPS Location (NEVER send locationVerified from frontend; backend derives it)
+    newFormData.append("latitude", String(formData.gpsLocation.latitude));
+    newFormData.append("longitude", String(formData.gpsLocation.longitude));
+    newFormData.append("gpsAccuracy", String(formData.gpsLocation.accuracy));
+    newFormData.append("locationCapturedAt", formData.gpsLocation.capturedAt);
+
     // Availability
-    newFormData.append("availableImmediately", formData.availableImmediately);
+    newFormData.append("availableImmediately", String(Boolean(formData.availableImmediately)));
     newFormData.append("availableFrom", formData.availableFrom);
     newFormData.append("availableUntil", formData.availableUntil);
 
-    // Rental
-    newFormData.append("minDuration", formData.minDuration);
-    newFormData.append("maxDuration", formData.maxDuration);
-    newFormData.append("price", formData.price);
-    newFormData.append("securityDeposit", formData.securityDeposit);
-    newFormData.append("lateFee", formData.lateFee);
+    // Rental (numeric months matching backend validation & booking parser)
+    newFormData.append("minDuration", String(formData.minDuration));
+    newFormData.append("maxDuration", String(formData.maxDuration));
+    newFormData.append("price", String(formData.price));
+    newFormData.append("securityDeposit", String(formData.securityDeposit || 0));
+    newFormData.append("lateFee", String(formData.lateFee || 0));
 
     // Policies
     newFormData.append("cancellationPolicy", formData.cancellationPolicy);
     newFormData.append("bookingPrefs", JSON.stringify(formData.bookingPrefs));
 
     // Space Details
-    newFormData.append("area", formData.area);
+    newFormData.append("area", String(formData.area));
     newFormData.append("unit", formData.unit);
-    newFormData.append("accessHours", formData.accessHours);
-    newFormData.append("rules", formData.rules);
+    newFormData.append("accessHours", formData.accessHours || "24 Hours");
+    newFormData.append("rules", formData.rules || "");
 
     // Amenities
     newFormData.append("amenities", JSON.stringify(formData.amenities));
+
+    setPublishing(true);
     try {
       await dispatch(createListing(newFormData)).unwrap();
       localStorage.removeItem("space_listing_draft");
       dispatch(resetForm());
+      setActivePage(1);
       alert("Space listed successfully!");
     } catch (error) {
       console.error(error);
       alert(error || "Failed to list space");
+    } finally {
+      setPublishing(false);
     }
   };
 
@@ -203,7 +219,8 @@ const ListSpace = () => {
     handleFileChange,
     handleDeleteImage,
     handleSaveDraft,
-    handlePublish
+    handlePublish,
+    publishing
   }
 
 

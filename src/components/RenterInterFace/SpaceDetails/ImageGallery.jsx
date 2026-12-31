@@ -23,7 +23,7 @@ const ImageGallery = ({ images = [], title }) => {
   return (
     <div className="space-y-3">
       {/* Main Image View */}
-      <div className="relative h-72 sm:h-96 w-full rounded-3xl overflow-hidden bg-gray-100 group shadow-xs">
+      <div className="relative h-60 sm:h-80 md:h-96 w-full rounded-2xl sm:rounded-3xl overflow-hidden bg-gray-100 group shadow-xs">
         <img
           src={currentImage}
           alt={title || "Storage Space"}
@@ -39,18 +39,22 @@ const ImageGallery = ({ images = [], title }) => {
           <Maximize2 size={18} />
         </button>
 
-        {/* Arrows for multi-image */}
+        {/* Arrows for multi-image (always visible on touch devices) */}
         {displayImages.length > 1 && (
           <>
             <button
+              type="button"
               onClick={handlePrev}
-              className="absolute left-3 top-1/2 -translate-y-1/2 p-2 rounded-full bg-white/80 hover:bg-white text-gray-800 shadow-md opacity-0 group-hover:opacity-100 transition-all cursor-pointer"
+              aria-label="Previous image"
+              className="absolute left-2.5 sm:left-3 top-1/2 -translate-y-1/2 min-w-[40px] min-h-[40px] flex items-center justify-center rounded-full bg-white/85 hover:bg-white text-gray-800 shadow-md opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-all cursor-pointer"
             >
               <ChevronLeft size={20} />
             </button>
             <button
+              type="button"
               onClick={handleNext}
-              className="absolute right-3 top-1/2 -translate-y-1/2 p-2 rounded-full bg-white/80 hover:bg-white text-gray-800 shadow-md opacity-0 group-hover:opacity-100 transition-all cursor-pointer"
+              aria-label="Next image"
+              className="absolute right-2.5 sm:right-3 top-1/2 -translate-y-1/2 min-w-[40px] min-h-[40px] flex items-center justify-center rounded-full bg-white/85 hover:bg-white text-gray-800 shadow-md opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-all cursor-pointer"
             >
               <ChevronRight size={20} />
             </button>
@@ -85,8 +89,10 @@ const ImageGallery = ({ images = [], title }) => {
       {lightboxOpen && (
         <div className="fixed inset-0 z-50 bg-black/90 backdrop-blur-md flex items-center justify-center p-4">
           <button
+            type="button"
             onClick={() => setLightboxOpen(false)}
-            className="absolute top-6 right-6 p-3 rounded-full bg-white/20 text-white hover:bg-white/30 transition-all cursor-pointer"
+            aria-label="Close fullscreen image"
+            className="absolute top-4 right-4 sm:top-6 sm:right-6 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full bg-white/20 text-white hover:bg-white/30 transition-all cursor-pointer"
           >
             <X size={24} />
           </button>

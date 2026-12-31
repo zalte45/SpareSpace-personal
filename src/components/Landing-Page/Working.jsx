@@ -105,13 +105,15 @@ const Working = () => {
   }, []);
 
   return (
-    <div className='w-full flex flex-col items-center pt-14 gap-6 h-220'>
-      <div className='text-[#2B7FFF] font-semibold '>How it Works</div>
-      <div className='text-4xl font-bold'>Storage in three simple steps</div>
+    <div className='w-full flex flex-col items-center py-12 sm:py-16 px-4 sm:px-8 gap-8 max-w-7xl mx-auto'>
+      <div className='text-center space-y-2'>
+        <div className='text-[#2B7FFF] font-semibold text-sm sm:text-base'>How it Works</div>
+        <div className='text-2xl sm:text-4xl font-bold'>Storage in three simple steps</div>
+      </div>
       
       {/* 3 Steps Cards */}
-      <div ref={stepsRef} className='flex flex-row gap-16'>
-        <div className='feature-card host-container1 h-55 w-80 flex flex-col shadow-lg rounded-2xl p-6 gap-4 '>
+      <div ref={stepsRef} className='grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-10 w-full'>
+        <div className='feature-card host-container1 min-h-[210px] w-full flex flex-col shadow-lg rounded-2xl p-6 gap-4 bg-white'>
           <div className='flex flex-row justify-between pt-2 items-center'>
             <span className='bg-[#2B7FFF] text-white font-bold rounded-full px-4 py-2'>
               1
@@ -131,7 +133,7 @@ const Working = () => {
             <span className='text-[#71717B]'>Browse hundreds of local storage options near you.</span>
           </div>
         </div>
-        <div className='feature-card host-container2 h-55 w-80 flex flex-col shadow-lg rounded-2xl p-6 gap-4'>
+        <div className='feature-card host-container2 min-h-[210px] w-full flex flex-col shadow-lg rounded-2xl p-6 gap-4 bg-white'>
           <div className='flex flex-row justify-between pt-2 items-center'>
             <span className='bg-[#2B7FFF] text-white font-bold rounded-full px-4 py-2'>
               2
@@ -151,7 +153,7 @@ const Working = () => {
             <span className='text-[#71717B]'>Reserve your space with secure payments and verified hosts.</span>
           </div>
         </div>
-        <div className='feature-card host-container h-55 w-80 flex flex-col shadow-lg rounded-2xl p-6 gap-4' >
+        <div className='feature-card host-container min-h-[210px] w-full flex flex-col shadow-lg rounded-2xl p-6 gap-4 bg-white' >
           <div className=' flex flex-row justify-between pt-2 items-center' >
             <span className='bg-[#2B7FFF] text-white font-bold rounded-full px-4 py-2'>
               3
@@ -174,9 +176,9 @@ const Working = () => {
       </div>
 
       {/* Popular Storage Types Section */}
-      <div className='w-[90vw]'>
-        <div className='text-4xl font-bold'>Popular Storage Types</div>
-        <div ref={popularRef} className='flex flex-row items-center gap-6 pt-3' >
+      <div className='w-full'>
+        <div className='text-2xl sm:text-4xl font-bold'>Popular Storage Types</div>
+        <div ref={popularRef} className='flex flex-wrap items-center gap-3 sm:gap-4 pt-4' >
           <div className='host-container4 flex flex-row gap-2 justify-center  bg-[#F4F4F5] rounded-4xl py-1 px-6 items-center'>
             <span className='flex items-center'>
               <lord-icon
@@ -245,9 +247,9 @@ const Working = () => {
       </div>
 
       {/* For Renters / For Hosts Alternating Section */}
-      <div ref={splitSectionRef} className='flex flex-row justify-evenly w-[90vw]'>
+      <div ref={splitSectionRef} className='grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-10 w-full'>
         {/* Left card: For Renters */}
-        <div className='feature-card h-[40vh] w-[30vw] shadow-xl rounded-xl flex flex-col justify-evenly p-4'>
+        <div className='feature-card min-h-[280px] w-full shadow-xl rounded-2xl flex flex-col justify-evenly p-6 gap-4 bg-white'>
           <div className='flex flex-row items-center gap-2'>
             <div className='flex items-center bg-[#F4F4F5] rounded-lg px-1 py-1'>
               <lord-icon
@@ -304,7 +306,7 @@ const Working = () => {
         </div>
 
         {/* Right card: For Hosts */}
-        <div className='feature-card h-[40vh] w-[30vw] shadow-xl rounded-xl flex flex-col justify-evenly p-4'>
+        <div className='feature-card min-h-[280px] w-full shadow-xl rounded-2xl flex flex-col justify-evenly p-6 gap-4 bg-white'>
           <div className='flex flex-row items-center gap-2'>
             <div className='flex items-center bg-[#F4F4F5] rounded-lg px-1 py-1'>
               <lord-icon

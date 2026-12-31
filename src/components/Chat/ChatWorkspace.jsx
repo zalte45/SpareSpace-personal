@@ -453,7 +453,7 @@ const ChatWorkspace = ({
 
   const wrapperClass = isHostVariant
     ? "h-full flex flex-col bg-[#FBFDFE] text-slate-800 font-sans overflow-hidden"
-    : "bg-white rounded-3xl border border-gray-100 shadow-xs overflow-hidden h-[calc(100vh-11rem)] min-h-[540px] max-h-[820px] flex flex-col";
+    : "bg-white rounded-2xl sm:rounded-3xl border border-gray-100 shadow-xs overflow-hidden h-[calc(100dvh-9rem)] md:h-[calc(100vh-11rem)] min-h-[420px] max-h-[820px] flex flex-col";
 
   return (
     <div className={wrapperClass}>
