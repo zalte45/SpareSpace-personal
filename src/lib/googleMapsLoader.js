@@ -2,7 +2,7 @@ import { setOptions, importLibrary } from "@googlemaps/js-api-loader";
 
 export const GEOCODING_V4_BASE_URL = "https://geocode.googleapis.com/v4";
 export const GEOCODING_V4_FORWARD_FIELDS = "results.location,results.formattedAddress";
-export const GEOCODING_V4_REVERSE_FIELDS = "results.formattedAddress";
+export const GEOCODING_V4_REVERSE_FIELDS = "results.formattedAddress,results.addressComponents";
 
 let loadPromise = null;
 let optionsConfigured = false;
@@ -111,6 +111,79 @@ export function parseGeocodingV4ReverseResult(data, lat, lng) {
   return typeof address === "string" && address.trim() ? address.trim() : fallback;
 }
 
+function getComponentText(components, preferredType) {
+  if (!Array.isArray(components)) return "";
+  const match = components.find(
+    (c) => Array.isArray(c?.types) && c.types.includes(preferredType)
+  );
+  const text = match?.longText || match?.long_name || match?.shortText || match?.short_name || "";
+  return String(text).trim();
+}
+
+/**
+ * Maps Google Geocoding API v4 addressComponents to SpareSpace's address fields.
+ * Carefully handles Indian addresses (subpremise, route, sublocality, locality,
+ * administrative_area_level_3 district, administrative_area_level_1 state, postal_code).
+ * Missing components are left empty — never fabricated.
+ */
+export function parseAddressComponents(addressComponents = []) {
+  if (!Array.isArray(addressComponents) || addressComponents.length === 0) {
+    return { street: "", city: "", state: "", pincode: "" };
+  }
+
+  const city =
+    getComponentText(addressComponents, "locality") ||
+    getComponentText(addressComponents, "postal_town") ||
+    getComponentText(addressComponents, "administrative_area_level_3") ||
+    getComponentText(addressComponents, "administrative_area_level_2") ||
+    getComponentText(addressComponents, "sublocality_level_1") ||
+    "";
+
+  const state = getComponentText(addressComponents, "administrative_area_level_1") || "";
+  const rawPostal = getComponentText(addressComponents, "postal_code") || "";
+  const pincode = rawPostal.replace(/\D/g, "").slice(0, 6);
+
+  const streetCandidates = [
+    getComponentText(addressComponents, "subpremise"),
+    getComponentText(addressComponents, "premise"),
+    getComponentText(addressComponents, "street_number"),
+    getComponentText(addressComponents, "route"),
+    getComponentText(addressComponents, "sublocality_level_3"),
+    getComponentText(addressComponents, "sublocality_level_2"),
+    getComponentText(addressComponents, "sublocality_level_1"),
+  ];
+
+  // If sublocality_level_1 was used only as the city fallback, don't duplicate it in street
+  const normalizedCity = city.toLowerCase();
+  const normalizedState = state.toLowerCase();
+  const seen = new Set();
+  const streetParts = [];
+
+  for (const part of streetCandidates) {
+    const clean = String(part || "").trim();
+    if (!clean) continue;
+    const key = clean.toLowerCase();
+    if (seen.has(key) || key === normalizedCity || key === normalizedState) {
+      continue;
+    }
+    seen.add(key);
+    streetParts.push(clean);
+  }
+
+  return {
+    street: streetParts.join(", "),
+    city,
+    state,
+    pincode,
+  };
+}
+
+function findBestReverseResult(results) {
+  if (!Array.isArray(results) || results.length === 0) return null;
+  // Prefer the first result that includes addressComponents
+  return results.find((r) => Array.isArray(r?.addressComponents) && r.addressComponents.length > 0) || results[0];
+}
+
 function scrubKey(message, apiKey) {
   const text = String(message || "");
   return apiKey ? text.split(apiKey).join("[REDACTED]") : text;
@@ -175,6 +248,88 @@ export async function geocodeLocationQuery(query, options = {}) {
 }
 
 /**
+ * Reverse geocodes coordinates via Geocoding API v4 and returns structured
+ * address fields ({ street, city, state, pincode }) plus formattedAddress.
+ * Never throws: on failure returns { ok: false, address: empty, error }.
+ */
+export async function reverseGeocodeDetails(lat, lng, options = {}) {
+  const latNum = Number(lat);
+  const lngNum = Number(lng);
+  const emptyAddress = { street: "", city: "", state: "", pincode: "" };
+
+  if (!Number.isFinite(latNum) || !Number.isFinite(lngNum)) {
+    return {
+      ok: false,
+      formattedAddress: "",
+      address: emptyAddress,
+      error: "Invalid coordinates for address lookup.",
+    };
+  }
+
+  const fallbackLabel = `${latNum.toFixed(4)}, ${lngNum.toFixed(4)}`;
+  const apiKey = options.apiKey !== undefined ? String(options.apiKey).trim() : getGoogleMapsApiKey();
+  const fetchImpl = options.fetchImpl || globalThis.fetch;
+
+  if (!apiKey || typeof fetchImpl !== "function") {
+    return {
+      ok: false,
+      formattedAddress: fallbackLabel,
+      address: emptyAddress,
+      error: "Automatic address lookup is unavailable. Please enter the address manually.",
+    };
+  }
+
+  try {
+    const url = buildGeocodingV4LocationUrl(latNum, lngNum, options.languageCode || "en");
+    const response = await fetchImpl(url, {
+      method: "GET",
+      headers: buildGeocodingV4Headers(apiKey, GEOCODING_V4_REVERSE_FIELDS),
+    });
+
+    let data = null;
+    try {
+      data = await response.json();
+    } catch {
+      data = null;
+    }
+
+    if (!response.ok) {
+      return {
+        ok: false,
+        formattedAddress: fallbackLabel,
+        address: emptyAddress,
+        error: formatGeocodingV4Error(response.status, data, apiKey),
+      };
+    }
+
+    const best = findBestReverseResult(data?.results);
+    if (!best) {
+      return {
+        ok: false,
+        formattedAddress: fallbackLabel,
+        address: emptyAddress,
+        error: "No address details were found for these coordinates. Please enter the address manually.",
+      };
+    }
+
+    const address = parseAddressComponents(best.addressComponents);
+    return {
+      ok: true,
+      formattedAddress: best.formattedAddress || fallbackLabel,
+      address,
+      error: null,
+    };
+  } catch {
+    return {
+      ok: false,
+      formattedAddress: fallbackLabel,
+      address: emptyAddress,
+      error: "Unable to detect address automatically right now. Your coordinates were kept — please enter the address manually.",
+    };
+  }
+}
+
+/**
  * Reverse geocodes a manually picked map pin into a readable area label
  * via Geocoding API v4. Falls back to formatted coordinates on any failure.
  */
@@ -186,27 +341,6 @@ export async function reverseGeocodeCoords(lat, lng, options = {}) {
   }
 
   const fallback = `${latNum.toFixed(4)}, ${lngNum.toFixed(4)}`;
-  const apiKey = options.apiKey !== undefined ? String(options.apiKey).trim() : getGoogleMapsApiKey();
-  const fetchImpl = options.fetchImpl || globalThis.fetch;
-
-  if (!apiKey || typeof fetchImpl !== "function") {
-    return fallback;
-  }
-
-  try {
-    const url = buildGeocodingV4LocationUrl(latNum, lngNum, options.languageCode || "en");
-    const response = await fetchImpl(url, {
-      method: "GET",
-      headers: buildGeocodingV4Headers(apiKey, GEOCODING_V4_REVERSE_FIELDS),
-    });
-
-    if (!response.ok) {
-      return fallback;
-    }
-
-    const data = await response.json();
-    return parseGeocodingV4ReverseResult(data, latNum, lngNum);
-  } catch {
-    return fallback;
-  }
+  const details = await reverseGeocodeDetails(latNum, lngNum, options);
+  return details.ok && details.formattedAddress ? details.formattedAddress : fallback;
 }

@@ -4,7 +4,11 @@ import { useSelector } from 'react-redux'
 import { useDispatch } from 'react-redux'
 import { updateField, resetForm, loadDraft } from '../../redux/features/Form/formSlice'
 import { createListing } from '../../redux/features/Listing/listingSlice'
-import { isConfirmedGpsCapture } from '../../utils/gps'
+import {
+  isConfirmedGpsCapture,
+  getLocationSource,
+  LOCATION_SOURCES
+} from '../../utils/gps'
 import Page1 from './Pages/Page1'
 import Page2 from './Pages/Page2'
 import Page3 from './Pages/Page3'
@@ -125,10 +129,10 @@ const ListSpace = () => {
   const handlePublish = async () => {
     if (publishing) return;
 
-    // Mandatory GPS check before submission (backend also enforces this strictly)
+    // Mandatory location capture check before submission (backend also enforces this strictly)
     if (!isConfirmedGpsCapture(formData.gpsLocation)) {
       alert(
-        "Please capture and confirm your storage space GPS location in Step 1 before publishing."
+        "Please capture or extract and confirm your storage space location in Step 1 before publishing."
       );
       setActivePage(1);
       return;
@@ -152,11 +156,19 @@ const ListSpace = () => {
     newFormData.append("state", formData.state);
     newFormData.append("pincode", formData.pincode);
 
-    // GPS Location (NEVER send locationVerified from frontend; backend derives it)
+    // Location capture metadata (NEVER send locationVerified from frontend; backend derives it)
+    const locationSource = getLocationSource(formData.gpsLocation) || LOCATION_SOURCES.BROWSER_GPS;
     newFormData.append("latitude", String(formData.gpsLocation.latitude));
     newFormData.append("longitude", String(formData.gpsLocation.longitude));
-    newFormData.append("gpsAccuracy", String(formData.gpsLocation.accuracy));
+    newFormData.append("locationSource", locationSource);
     newFormData.append("locationCapturedAt", formData.gpsLocation.capturedAt);
+    if (
+      locationSource === LOCATION_SOURCES.BROWSER_GPS &&
+      formData.gpsLocation.accuracy !== null &&
+      formData.gpsLocation.accuracy !== undefined
+    ) {
+      newFormData.append("gpsAccuracy", String(formData.gpsLocation.accuracy));
+    }
 
     // Availability
     newFormData.append("availableImmediately", String(Boolean(formData.availableImmediately)));

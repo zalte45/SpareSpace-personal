@@ -93,6 +93,14 @@ export async function deleteListing(listingId) {
 }
 
 /**
+ * Safely resolves a shortened Google Maps share link on the backend.
+ * Backend endpoint: POST /api/listing/resolve-maps-link
+ */
+export async function resolveGoogleMapsLink(url) {
+  return apiClient.post("/listing/resolve-maps-link", { url });
+}
+
+/**
  * Fetches spaces created by the host.
  * Backend endpoint: GET /api/my-spaces
  */
@@ -108,6 +116,7 @@ const listingApi = {
   createListing,
   updateListing,
   deleteListing,
+  resolveGoogleMapsLink,
   getMySpaces,
 };
 

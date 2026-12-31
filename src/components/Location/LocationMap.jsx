@@ -1,22 +1,30 @@
-import { useEffect, useRef } from "react";
-import L from "leaflet";
-import "leaflet/dist/leaflet.css";
+import { useEffect, useRef, useState } from "react";
+import {
+  isGoogleMapsConfigured,
+  getGoogleMapsMapId,
+  loadGoogleMaps,
+} from "../../lib/googleMapsLoader";
+import GoogleMapsConfigNotice from "../Maps/GoogleMapsConfigNotice";
 
 /**
- * Read-only Leaflet map displaying a non-draggable GPS pin and accuracy circle.
- * Uses OpenStreetMap tiles (free, no paid API key required).
+ * Read-only Google Map displaying a fixed, non-draggable location pin and an
+ * optional accuracy circle (only shown for genuine browser GPS readings).
+ * Reuses SpareSpace's existing Google Maps JS API / Demo Key integration.
  */
 const LocationMap = ({
   latitude,
   longitude,
-  accuracy = 25,
+  accuracy = null,
   heightClass = "h-56",
-  label = "Captured Storage Location",
+  label = "Selected Storage Location",
+  badgeText = "Pin locked",
 }) => {
+  const configured = isGoogleMapsConfigured();
   const containerRef = useRef(null);
   const mapRef = useRef(null);
   const markerRef = useRef(null);
   const circleRef = useRef(null);
+  const [loadError, setLoadError] = useState(null);
 
   const hasValidCoords =
     typeof latitude === "number" &&
@@ -24,76 +32,110 @@ const LocationMap = ({
     typeof longitude === "number" &&
     Number.isFinite(longitude);
 
-  useEffect(() => {
-    if (!containerRef.current || !hasValidCoords) return;
+  const showAccuracyCircle =
+    accuracy !== null &&
+    accuracy !== undefined &&
+    Number.isFinite(Number(accuracy)) &&
+    Number(accuracy) > 0;
 
-    if (!mapRef.current) {
-      mapRef.current = L.map(containerRef.current, {
-        center: [latitude, longitude],
-        zoom: 17,
-        scrollWheelZoom: false,
-        attributionControl: true,
+  useEffect(() => {
+    if (!configured || !hasValidCoords || !containerRef.current) return;
+    let cancelled = false;
+
+    loadGoogleMaps()
+      .then(({ maps, core }) => {
+        if (cancelled || !containerRef.current) return;
+
+        const MarkerCtor = window.google?.maps?.Marker || maps.Marker;
+        const CircleCtor = maps.Circle || window.google?.maps?.Circle;
+        const circleSymbolPath = (
+          window.google?.maps?.SymbolPath || core?.SymbolPath
+        )?.CIRCLE;
+
+        const center = { lat: latitude, lng: longitude };
+        const mapOptions = {
+          center,
+          zoom: 17,
+          mapTypeControl: false,
+          streetViewControl: false,
+          fullscreenControl: true,
+          gestureHandling: "greedy",
+        };
+        const mapId = getGoogleMapsMapId();
+        if (mapId) mapOptions.mapId = mapId;
+
+        if (!mapRef.current) {
+          mapRef.current = new maps.Map(containerRef.current, mapOptions);
+        } else {
+          mapRef.current.setCenter(center);
+          mapRef.current.setZoom(17);
+        }
+
+        if (markerRef.current) {
+          markerRef.current.setMap(null);
+          markerRef.current = null;
+        }
+        if (circleRef.current) {
+          circleRef.current.setMap(null);
+          circleRef.current = null;
+        }
+
+        if (showAccuracyCircle && CircleCtor) {
+          circleRef.current = new CircleCtor({
+            map: mapRef.current,
+            center,
+            radius: Math.max(Number(accuracy), 5),
+            strokeColor: "#2B7FFF",
+            strokeOpacity: 0.6,
+            strokeWeight: 1.5,
+            fillColor: "#2B7FFF",
+            fillOpacity: 0.14,
+            clickable: false,
+          });
+        }
+
+        if (MarkerCtor) {
+          markerRef.current = new MarkerCtor({
+            map: mapRef.current,
+            position: center,
+            title: label,
+            draggable: false,
+            clickable: false,
+            icon: circleSymbolPath != null
+              ? {
+                  path: circleSymbolPath,
+                  scale: 9,
+                  fillColor: showAccuracyCircle ? "#2B7FFF" : "#F59E0B",
+                  fillOpacity: 1,
+                  strokeColor: "#ffffff",
+                  strokeWeight: 2.5,
+                }
+              : undefined,
+          });
+        }
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setLoadError(err?.message || "Failed to load Google Maps preview.");
+        }
       });
 
-      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-        maxZoom: 19,
-        attribution: "&copy; OpenStreetMap contributors",
-      }).addTo(mapRef.current);
-    } else {
-      mapRef.current.setView([latitude, longitude], 17, { animate: true });
-    }
-
-    // Custom non-draggable divIcon avoids broken bundled marker PNG paths in Vite
-    const pinIcon = L.divIcon({
-      className: "sparespace-gps-pin",
-      html: `<div style="position:relative;display:flex;align-items:center;justify-content:center;width:28px;height:28px;">
-        <span style="position:absolute;width:28px;height:28px;border-radius:9999px;background:rgba(43,127,255,0.22);"></span>
-        <span style="width:14px;height:14px;border-radius:9999px;background:#2B7FFF;border:3px solid #ffffff;box-shadow:0 2px 6px rgba(0,0,0,0.3);"></span>
-      </div>`,
-      iconSize: [28, 28],
-      iconAnchor: [14, 14],
-    });
-
-    if (markerRef.current) {
-      markerRef.current.setLatLng([latitude, longitude]);
-    } else {
-      markerRef.current = L.marker([latitude, longitude], {
-        icon: pinIcon,
-        draggable: false,
-        keyboard: false,
-      })
-        .addTo(mapRef.current)
-        .bindPopup(label);
-    }
-
-    const radius = Math.max(Number(accuracy) || 15, 5);
-    if (circleRef.current) {
-      circleRef.current.setLatLng([latitude, longitude]);
-      circleRef.current.setRadius(radius);
-    } else {
-      circleRef.current = L.circle([latitude, longitude], {
-        radius,
-        color: "#2B7FFF",
-        weight: 1.5,
-        fillColor: "#2B7FFF",
-        fillOpacity: 0.14,
-        interactive: false,
-      }).addTo(mapRef.current);
-    }
-
-    setTimeout(() => {
-      mapRef.current?.invalidateSize();
-    }, 50);
-  }, [latitude, longitude, accuracy, label, hasValidCoords]);
+    return () => {
+      cancelled = true;
+    };
+  }, [configured, hasValidCoords, latitude, longitude, accuracy, showAccuracyCircle, label]);
 
   useEffect(() => {
     return () => {
-      if (mapRef.current) {
-        mapRef.current.remove();
-        mapRef.current = null;
+      if (markerRef.current) {
+        markerRef.current.setMap(null);
         markerRef.current = null;
+      }
+      if (circleRef.current) {
+        circleRef.current.setMap(null);
         circleRef.current = null;
       }
+      mapRef.current = null;
     };
   }, []);
 
@@ -101,15 +143,25 @@ const LocationMap = ({
     return null;
   }
 
+  if (!configured || loadError) {
+    return (
+      <GoogleMapsConfigNotice
+        errorMessage={loadError}
+        heightClass={heightClass}
+        compact
+      />
+    );
+  }
+
   return (
     <div className="relative rounded-2xl overflow-hidden border border-slate-200 bg-slate-100">
       <div
         ref={containerRef}
-        className={`w-full ${heightClass} z-0`}
+        className={`w-full ${heightClass}`}
         aria-label={label}
       />
-      <div className="absolute top-2.5 right-2.5 z-[400] px-2.5 py-1 rounded-full bg-white/95 backdrop-blur-xs border border-slate-200 text-[10px] font-bold text-slate-600 shadow-xs pointer-events-none">
-        Pin locked to GPS
+      <div className="absolute top-2.5 right-2.5 z-10 px-2.5 py-1 rounded-full bg-white/95 backdrop-blur-xs border border-slate-200 text-[10px] font-bold text-slate-600 shadow-xs pointer-events-none">
+        {badgeText}
       </div>
     </div>
   );

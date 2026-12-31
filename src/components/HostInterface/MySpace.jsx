@@ -3,7 +3,13 @@ import { useDispatch } from 'react-redux';
 import { fetchMySpaces } from '../../redux/features/Listing/listingSlice';
 import listingApi from '../../api/listingApi';
 import GpsLocationCapture from '../Location/GpsLocationCapture';
-import { isConfirmedGpsCapture, formatCapturedTime } from '../../utils/gps';
+import {
+  isConfirmedGpsCapture,
+  isGpsVerifiedCapture,
+  getLocationSource,
+  LOCATION_SOURCES,
+  formatCapturedTime,
+} from '../../utils/gps';
 import {
   Plus,
   Search,
@@ -90,6 +96,7 @@ const MySpace = ({ActivePage,setActivePage}) => {
       longitude: null,
       accuracy: null,
       capturedAt: null,
+      locationSource: null,
       confirmed: false,
     });
     setLocationSaveError(null);
@@ -97,7 +104,7 @@ const MySpace = ({ActivePage,setActivePage}) => {
 
   const handleSaveUpdatedLocation = async () => {
     if (!locationModalSpace || !isConfirmedGpsCapture(pendingGps)) {
-      setLocationSaveError("Please capture and confirm your current GPS location first.");
+      setLocationSaveError("Please capture or extract and confirm a storage location first.");
       return;
     }
 
@@ -105,12 +112,17 @@ const MySpace = ({ActivePage,setActivePage}) => {
     setLocationSaveError(null);
     try {
       const targetId = locationModalSpace.id || locationModalSpace._id;
-      const res = await listingApi.updateListing(targetId, {
+      const source = getLocationSource(pendingGps) || LOCATION_SOURCES.BROWSER_GPS;
+      const payload = {
         latitude: pendingGps.latitude,
         longitude: pendingGps.longitude,
-        gpsAccuracy: pendingGps.accuracy,
+        locationSource: source,
         locationCapturedAt: pendingGps.capturedAt,
-      });
+      };
+      if (source === LOCATION_SOURCES.BROWSER_GPS && pendingGps.accuracy != null) {
+        payload.gpsAccuracy = pendingGps.accuracy;
+      }
+      const res = await listingApi.updateListing(targetId, payload);
       const updatedListing = res?.listing;
       if (updatedListing) {
         setSpaces((prev) =>
@@ -357,6 +369,13 @@ const MySpace = ({ActivePage,setActivePage}) => {
                           <AlertTriangle className="w-3 h-3" />
                           Dev Fixture
                         </span>
+                      ) : space.locationStatus === "submitted" ||
+                        (!space.locationVerified &&
+                          space.locationSource === "google_maps_link") ? (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-blue-600/90 backdrop-blur px-2.5 py-1 text-[10px] font-bold text-white">
+                          <MapPin className="w-3 h-3" />
+                          Location Submitted
+                        </span>
                       ) : (
                         <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/95 backdrop-blur px-2.5 py-1 text-[10px] font-bold text-white">
                           <AlertTriangle className="w-3 h-3" />
@@ -532,6 +551,13 @@ const MySpace = ({ActivePage,setActivePage}) => {
                         <span className="inline-flex items-center gap-1 rounded-full bg-indigo-50 border border-indigo-200 px-2.5 py-0.5 text-[10px] font-bold text-indigo-700">
                           <AlertTriangle className="w-3.5 h-3.5" />
                           Dev Fixture (Not Real GPS)
+                        </span>
+                      ) : selectedSpace.locationStatus === "submitted" ||
+                        (!selectedSpace.locationVerified &&
+                          selectedSpace.locationSource === "google_maps_link") ? (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 border border-blue-200 px-2.5 py-0.5 text-[10px] font-bold text-blue-700">
+                          <MapPin className="w-3.5 h-3.5" />
+                          Location Submitted
                         </span>
                       ) : (
                         <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 border border-amber-200 px-2.5 py-0.5 text-[10px] font-bold text-amber-800">
@@ -799,6 +825,7 @@ const MySpace = ({ActivePage,setActivePage}) => {
                     longitude: null,
                     accuracy: null,
                     capturedAt: null,
+                    locationSource: null,
                     confirmed: false,
                   })
                 }
@@ -824,7 +851,11 @@ const MySpace = ({ActivePage,setActivePage}) => {
                   onClick={handleSaveUpdatedLocation}
                   className="px-5 py-2 rounded-xl bg-[#2B7FFF] hover:bg-blue-600 disabled:bg-slate-300 disabled:cursor-not-allowed text-white text-xs font-bold cursor-pointer"
                 >
-                  {savingLocation ? "Saving..." : "Save Verified Location"}
+                  {savingLocation
+                    ? "Saving..."
+                    : isGpsVerifiedCapture(pendingGps)
+                    ? "Save Verified Location"
+                    : "Save Submitted Location"}
                 </button>
               </div>
             </div>

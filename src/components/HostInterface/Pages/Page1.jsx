@@ -24,6 +24,64 @@ import {
 const Page1 = ({ setActivePage, ActivePage, progress, formData, handleChangeForm, checkListItems, handleSaveDraft }) => {
   const dispatch = useDispatch();
   const [gpsNotice, setGpsNotice] = useState('');
+  const [addressNotice, setAddressNotice] = useState('');
+  const [addressManuallyEdited, setAddressManuallyEdited] = useState(false);
+  const [pendingAddressReplace, setPendingAddressReplace] = useState(null);
+
+  const hasExistingAddress = () =>
+    Boolean(
+      String(formData.street || '').trim() ||
+      String(formData.city || '').trim() ||
+      String(formData.state || '').trim() ||
+      String(formData.pincode || '').trim()
+    );
+
+  const applyDetectedAddress = (address) => {
+    handleChangeForm('street', address.street || '');
+    handleChangeForm('city', address.city || '');
+    handleChangeForm('state', address.state || '');
+    handleChangeForm('pincode', address.pincode || '');
+    setAddressManuallyEdited(false);
+    setPendingAddressReplace(null);
+
+    const missingFields = [];
+    if (!address.street) missingFields.push('street address');
+    if (!address.city) missingFields.push('city');
+    if (!address.state) missingFields.push('state');
+    if (!address.pincode) missingFields.push('pincode');
+
+    setAddressNotice(
+      missingFields.length > 0
+        ? `Address auto-filled from location. Please enter the missing field(s): ${missingFields.join(', ')}.`
+        : 'Address auto-filled from your selected location. You can still edit any field.'
+    );
+  };
+
+  const handleAddressDetected = (result) => {
+    if (!result?.ok || !result.address) {
+      setPendingAddressReplace(null);
+      setAddressNotice('');
+      return;
+    }
+
+    const detected = result.address;
+    const isDifferent =
+      String(formData.street || '').trim() !== String(detected.street || '').trim() ||
+      String(formData.city || '').trim() !== String(detected.city || '').trim() ||
+      String(formData.state || '').trim() !== String(detected.state || '').trim() ||
+      String(formData.pincode || '').trim() !== String(detected.pincode || '').trim();
+
+    if (hasExistingAddress() && (addressManuallyEdited || isDifferent)) {
+      setPendingAddressReplace({
+        address: detected,
+        formattedAddress: result.formattedAddress || '',
+      });
+      setAddressNotice('');
+      return;
+    }
+
+    applyDetectedAddress(detected);
+  };
 
  
   
@@ -249,54 +307,10 @@ const Page1 = ({ setActivePage, ActivePage, progress, formData, handleChangeForm
                   </div>
                 </div>
 
-                {/* Address Group */}
+                {/* Location Capture & Auto-Detected Address Group */}
                 <div className="space-y-4 pt-2">
-                  <label className="block text-sm font-semibold text-slate-700">
-                    Address <span className="text-red-500">*</span>
-                  </label>
-                  <div className="space-y-4">
-                    <input
-                      type="text"
-                      name="street"
-                      placeholder="Street Address"
-                      value={formData.street}
-                      onChange={(e) => {
-                        handleChangeForm("street",e.target.value)
-                      }
-                      }
-                      className="w-full px-4 py-3 rounded-xl border border-slate-200 text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#2B7FFF]/20 focus:border-[#2B7FFF] transition-all bg-[#FBFDFE] hover:border-slate-300"
-                    />
-
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                      <input
-                        type="text"
-                        name="city"
-                        placeholder="City"
-                        value={formData.city}
-                        onChange={(e)=>handleChangeForm("city",e.target.value)}
-                        className="w-full px-4 py-3 rounded-xl border border-slate-200 text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#2B7FFF]/20 focus:border-[#2B7FFF] transition-all bg-[#FBFDFE] hover:border-slate-300"
-                      />
-                      <input
-                        type="text"
-                        name="state"
-                        placeholder="State"
-                        value={formData.state}
-                        onChange={(e)=>handleChangeForm("state",e.target.value)}
-                        className="w-full px-4 py-3 rounded-xl border border-slate-200 text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#2B7FFF]/20 focus:border-[#2B7FFF] transition-all bg-[#FBFDFE] hover:border-slate-300"
-                      />
-                      <input
-                        type="number"
-                        name="pincode"
-                        placeholder="Pincode"
-                        value={formData.pincode}
-                        onChange={(e)=>handleChangeForm("pincode",e.target.value)}
-                        className="w-full px-4 py-3 rounded-xl border border-slate-200 text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#2B7FFF]/20 focus:border-[#2B7FFF] transition-all bg-[#FBFDFE] hover:border-slate-300"
-                      />
-                    </div>
-                  </div>
-
-                  {/* Mandatory GPS Location Capture */}
-                  <div className="pt-2 space-y-2">
+                  {/* Dual Location Capture (Browser GPS + Google Maps Link) */}
+                  <div className="space-y-2">
                     <GpsLocationCapture
                       gpsLocation={formData.gpsLocation}
                       onCapture={(coords) => {
@@ -307,7 +321,12 @@ const Page1 = ({ setActivePage, ActivePage, progress, formData, handleChangeForm
                         setGpsNotice('');
                         dispatch(confirmGpsLocation());
                       }}
-                      onClear={() => dispatch(clearGpsLocation())}
+                      onClear={() => {
+                        setPendingAddressReplace(null);
+                        setAddressNotice('');
+                        dispatch(clearGpsLocation());
+                      }}
+                      onAddressDetected={handleAddressDetected}
                     />
                     {gpsNotice && (
                       <div className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-amber-50 border border-amber-200 text-xs font-semibold text-amber-800">
@@ -315,6 +334,104 @@ const Page1 = ({ setActivePage, ActivePage, progress, formData, handleChangeForm
                         <span>{gpsNotice}</span>
                       </div>
                     )}
+                  </div>
+
+                  {/* Overwrite confirmation when user already entered address manually */}
+                  {pendingAddressReplace && (
+                    <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 space-y-2.5 text-xs text-amber-950">
+                      <div className="flex items-start gap-2">
+                        <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                        <div className="space-y-1">
+                          <p className="font-bold">
+                            Replace existing address fields?
+                          </p>
+                          <p className="text-[11px] text-amber-900">
+                            A new address was detected from your selected location
+                            {pendingAddressReplace.formattedAddress
+                              ? `: "${pendingAddressReplace.formattedAddress}"`
+                              : '.'}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          onClick={() => applyDetectedAddress(pendingAddressReplace.address)}
+                          className="px-3.5 py-2 min-h-[40px] rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold transition cursor-pointer"
+                        >
+                          Replace Address
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setPendingAddressReplace(null)}
+                          className="px-3.5 py-2 min-h-[40px] rounded-xl bg-white border border-amber-200 hover:bg-amber-100 text-amber-900 font-bold transition cursor-pointer"
+                        >
+                          Keep Current Address
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {addressNotice && (
+                    <div className="flex items-start gap-2 px-3.5 py-2.5 rounded-xl bg-blue-50 border border-blue-200 text-xs font-medium text-blue-900">
+                      <Check className="w-4 h-4 shrink-0 text-[#2B7FFF] mt-0.5" />
+                      <span>{addressNotice}</span>
+                    </div>
+                  )}
+
+                  <label className="block text-sm font-semibold text-slate-700 pt-1">
+                    Address <span className="text-red-500">*</span>
+                  </label>
+                  <div className="space-y-4">
+                    <input
+                      type="text"
+                      name="street"
+                      placeholder="Street Address"
+                      value={formData.street}
+                      onChange={(e) => {
+                        setAddressManuallyEdited(true);
+                        handleChangeForm("street", e.target.value);
+                      }}
+                      className="w-full px-4 py-3 rounded-xl border border-slate-200 text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#2B7FFF]/20 focus:border-[#2B7FFF] transition-all bg-[#FBFDFE] hover:border-slate-300"
+                    />
+
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                      <input
+                        type="text"
+                        name="city"
+                        placeholder="City"
+                        value={formData.city}
+                        onChange={(e) => {
+                          setAddressManuallyEdited(true);
+                          handleChangeForm("city", e.target.value);
+                        }}
+                        className="w-full px-4 py-3 rounded-xl border border-slate-200 text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#2B7FFF]/20 focus:border-[#2B7FFF] transition-all bg-[#FBFDFE] hover:border-slate-300"
+                      />
+                      <input
+                        type="text"
+                        name="state"
+                        placeholder="State"
+                        value={formData.state}
+                        onChange={(e) => {
+                          setAddressManuallyEdited(true);
+                          handleChangeForm("state", e.target.value);
+                        }}
+                        className="w-full px-4 py-3 rounded-xl border border-slate-200 text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#2B7FFF]/20 focus:border-[#2B7FFF] transition-all bg-[#FBFDFE] hover:border-slate-300"
+                      />
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        maxLength={6}
+                        name="pincode"
+                        placeholder="Pincode"
+                        value={formData.pincode}
+                        onChange={(e) => {
+                          setAddressManuallyEdited(true);
+                          handleChangeForm("pincode", e.target.value);
+                        }}
+                        className="w-full px-4 py-3 rounded-xl border border-slate-200 text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#2B7FFF]/20 focus:border-[#2B7FFF] transition-all bg-[#FBFDFE] hover:border-slate-300"
+                      />
+                    </div>
                   </div>
                 </div>
 
@@ -345,7 +462,7 @@ const Page1 = ({ setActivePage, ActivePage, progress, formData, handleChangeForm
                     onClick={() => {
                       if (!isConfirmedGpsCapture(formData.gpsLocation)) {
                         setGpsNotice(
-                          'Please capture and confirm your storage space GPS location before proceeding.'
+                          'Please capture or extract and confirm your storage space location before proceeding.'
                         );
                         return;
                       }

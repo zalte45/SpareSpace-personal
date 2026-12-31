@@ -1,7 +1,11 @@
 import React from 'react';
 import { useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { isConfirmedGpsCapture, formatCapturedTime } from '../../../utils/gps';
+import {
+  isConfirmedGpsCapture,
+  isGpsVerifiedCapture,
+  formatCapturedTime
+} from '../../../utils/gps';
 import {
   ArrowLeft,
   Check,
@@ -30,6 +34,7 @@ import {
 
 const Page5 = ({ ActivePage, setActivePage, progress, setProgress, formData, setFormData, checkListItems, setChecklistItems, handleSaveDraft, handlePublish, publishing = false }) => {
   const gpsReady = isConfirmedGpsCapture(formData.gpsLocation);
+  const isGpsVerified = gpsReady && isGpsVerifiedCapture(formData.gpsLocation);
   useEffect(() => {
       checkListItems.map((item,index) => {
         console.log(item)
@@ -239,15 +244,20 @@ const Page5 = ({ ActivePage, setActivePage, progress, setProgress, formData, set
                       {formData.street ? `${formData.street}, ${formData.city}, ${formData.state} - ${formData.pincode}` : 'N/A'}
                     </span>
                     <div className="mt-2">
-                      {gpsReady ? (
+                      {gpsReady && isGpsVerified ? (
                         <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] font-bold">
                           <ShieldCheck className="w-3 h-3" />
-                          GPS Confirmed (±{Number(formData.gpsLocation.accuracy).toFixed(1)}m • {formatCapturedTime(formData.gpsLocation.capturedAt)})
+                          GPS Verified (±{Number(formData.gpsLocation.accuracy).toFixed(1)}m • {formatCapturedTime(formData.gpsLocation.capturedAt)})
+                        </span>
+                      ) : gpsReady ? (
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-bold">
+                          <MapPin className="w-3 h-3" />
+                          Location Submitted (Google Maps Link • Not GPS Verified)
                         </span>
                       ) : (
                         <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-red-50 border border-red-200 text-red-700 text-[10px] font-bold">
                           <AlertTriangle className="w-3 h-3" />
-                          GPS Location Required
+                          Location Required
                         </span>
                       )}
                     </div>

@@ -99,6 +99,11 @@ const SpaceDetails = () => {
           listing.locationSource === "test_seed" ||
           listing.locationSource === "test_seed_fixture"))
   );
+  const isLinkSubmitted = Boolean(
+    !listing.locationVerified &&
+      (listing.locationStatus === "submitted" ||
+        listing.locationSource === "google_maps_link")
+  );
   const canViewExact = Boolean(listing.canAccessExactLocation || isOwnListing);
   const approximateLabel = formatApproximateLocation(listing);
   const approximatePincode =
@@ -200,6 +205,11 @@ const SpaceDetails = () => {
                 <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-700 text-xs font-bold">
                   <AlertTriangle size={14} />
                   Simulated Fixture (Not Real GPS)
+                </span>
+              ) : isLinkSubmitted ? (
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 border border-blue-200 text-blue-700 text-xs font-bold">
+                  <MapPin size={14} />
+                  Location Submitted (Not GPS Verified)
                 </span>
               ) : (
                 <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold">

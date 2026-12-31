@@ -60,6 +60,11 @@ const ListingCard = ({
           listing.locationSource === "test_seed" ||
           listing.locationSource === "test_seed_fixture"))
   );
+  const isLinkSubmitted = Boolean(
+    !listing.locationVerified &&
+      (listing.locationStatus === "submitted" ||
+        listing.locationSource === "google_maps_link")
+  );
 
   const distanceText = formatDistance(listing.distanceMeters, listing.distanceKm);
   const availabilityStatus = listing.availabilityStatus;
@@ -112,6 +117,11 @@ const ListingCard = ({
             <span className="inline-flex items-center gap-1 bg-indigo-600/90 backdrop-blur-md text-white text-[10px] font-bold px-2 py-1 rounded-full shadow-sm">
               <AlertTriangle size={11} />
               Dev Fixture
+            </span>
+          ) : isLinkSubmitted ? (
+            <span className="inline-flex items-center gap-1 bg-blue-600/90 backdrop-blur-md text-white text-[10px] font-bold px-2 py-1 rounded-full shadow-sm">
+              <MapPin size={11} />
+              Submitted
             </span>
           ) : (
             <span className="inline-flex items-center gap-1 bg-slate-900/70 backdrop-blur-md text-amber-200 text-[10px] font-bold px-2 py-1 rounded-full shadow-sm">
