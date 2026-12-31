@@ -78,6 +78,25 @@ export const fetchMySpaces = createAsyncThunk(
   }
 );
 
+// Delete (archive) a host's own storage space safely
+export const deleteListing = createAsyncThunk(
+  "listing/deleteListing",
+  async (listingId, { rejectWithValue }) => {
+    try {
+      const response = await listingApi.deleteListing(listingId);
+      return {
+        ...response,
+        deletedListingId: response?.deletedListingId || listingId,
+      };
+    } catch (error) {
+      return rejectWithValue({
+        message: error?.message || "Failed to delete storage space",
+        status: error?.status ?? null,
+      });
+    }
+  }
+);
+
 function deduplicateListings(existing = [], incoming = []) {
   const seen = new Map();
   for (const item of existing) {
@@ -154,6 +173,11 @@ const initialState = {
   // Create listing
   createLoading: false,
   createError: null,
+
+  // Delete listing
+  deleteLoading: false,
+  deletingId: null,
+  deleteError: null,
 };
 
 const listingSlice = createSlice({
@@ -350,6 +374,48 @@ const listingSlice = createSlice({
       .addCase(fetchMySpaces.rejected, (state, action) => {
         state.mySpacesLoading = false;
         state.mySpacesError = action.payload || "Failed to fetch spaces";
+      })
+
+      // Delete (archive) listing — remove from UI/caches ONLY on confirmed success
+      .addCase(deleteListing.pending, (state, action) => {
+        state.deleteLoading = true;
+        state.deletingId = action.meta.arg || null;
+        state.deleteError = null;
+      })
+      .addCase(deleteListing.fulfilled, (state, action) => {
+        const deletedId = action.payload?.deletedListingId || action.meta.arg;
+        state.deleteLoading = false;
+        state.deletingId = null;
+        state.deleteError = null;
+
+        const matchesDeleted = (item) =>
+          (item?.id || item?._id) === deletedId;
+
+        state.mySpaces = state.mySpaces.filter((item) => !matchesDeleted(item));
+
+        const prevListingsLen = state.listings.length;
+        state.listings = state.listings.filter((item) => !matchesDeleted(item));
+        if (state.listings.length < prevListingsLen) {
+          state.totalListings = Math.max(0, state.totalListings - (prevListingsLen - state.listings.length));
+        }
+
+        const prevNearbyLen = state.nearbyListings.length;
+        state.nearbyListings = state.nearbyListings.filter((item) => !matchesDeleted(item));
+        if (state.nearbyListings.length < prevNearbyLen) {
+          state.nearbyTotal = Math.max(0, state.nearbyTotal - (prevNearbyLen - state.nearbyListings.length));
+        }
+
+        if (state.selectedListing && matchesDeleted(state.selectedListing)) {
+          state.selectedListing = null;
+        }
+      })
+      .addCase(deleteListing.rejected, (state, action) => {
+        state.deleteLoading = false;
+        state.deletingId = null;
+        state.deleteError =
+          typeof action.payload === "string"
+            ? action.payload
+            : action.payload?.message || "Failed to delete storage space";
       });
   },
 });

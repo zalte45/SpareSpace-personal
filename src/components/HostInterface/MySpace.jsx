@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from 'react';
-import { useDispatch } from 'react-redux';
-import { fetchMySpaces } from '../../redux/features/Listing/listingSlice';
+import React, { useState, useEffect, useRef } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
+import { fetchMySpaces, deleteListing } from '../../redux/features/Listing/listingSlice';
 import listingApi from '../../api/listingApi';
 import GpsLocationCapture from '../Location/GpsLocationCapture';
 import {
@@ -31,7 +31,8 @@ import {
   Info,
   ShieldCheck,
   AlertTriangle,
-  Crosshair
+  Crosshair,
+  Loader2
 } from "lucide-react";
 
 // Custom utility style to hide scrollbar in scrollable sections
@@ -50,31 +51,59 @@ const scrollbarHiddenStyle = `
 
 const MySpace = ({ActivePage,setActivePage}) => {
   const dispatch = useDispatch();
-  const initialMockSpaces = [
-    {
-      id: null,
-      title: "",
-      category: "",
-      status: "AVAILABLE",
-      address: "",
-      price: null,
-      image:
-        "",
-      area: "",
-      access: "",
-      duration: "",
+  const { deletingId } = useSelector((state) => state.listing);
+  const [spaces, setSpaces] = useState([]);
+  const [deleteTargetSpace, setDeleteTargetSpace] = useState(null);
+  const [deleteModalError, setDeleteModalError] = useState(null);
+  const [feedbackBanner, setFeedbackBanner] = useState(null); // { type: 'success' | 'error', message: string }
+  const deleteInFlightRef = useRef(false);
+
+  const openDeleteModal = (space) => {
+    const id = space?.id || space?._id;
+    if (!id || deleteInFlightRef.current) return;
+    setDeleteModalError(null);
+    setDeleteTargetSpace(space);
+  };
+
+  const closeDeleteModal = () => {
+    if (deleteInFlightRef.current) return;
+    setDeleteTargetSpace(null);
+    setDeleteModalError(null);
+  };
+
+  const handleConfirmDelete = async () => {
+    const targetId = deleteTargetSpace?.id || deleteTargetSpace?._id;
+    if (!targetId || deleteInFlightRef.current) return;
+
+    deleteInFlightRef.current = true;
+    setDeleteModalError(null);
+    setFeedbackBanner(null);
+
+    try {
+      await dispatch(deleteListing(targetId)).unwrap();
+      const deletedTitle = deleteTargetSpace?.title || "Storage space";
+      setSpaces((prev) => prev.filter((s) => (s.id || s._id) !== targetId));
+      if (selectedSpace && (selectedSpace.id || selectedSpace._id) === targetId) {
+        setSelectedSpace(null);
+      }
+      setDeleteTargetSpace(null);
+      setFeedbackBanner({
+        type: "success",
+        message: `"${deletedTitle}" has been deleted. Historical booking and conversation records are preserved.`,
+      });
+    } catch (err) {
+      const status = typeof err === "object" ? err?.status : null;
+      const rawMessage =
+        typeof err === "string" ? err : err?.message || "Failed to delete storage space.";
+      const message =
+        status === 401
+          ? "Your session has expired. Please sign in again to delete this storage space."
+          : rawMessage;
+      setDeleteModalError(message);
+    } finally {
+      deleteInFlightRef.current = false;
     }
-  ];
-
-  const [spaces, setSpaces] = useState(initialMockSpaces);
-  useEffect(() => {
-    if (spaces.availableImmediately == true) {
-
-    } else {
-      spaces.status = ""
-    }
-
-  }, [])
+  };
 
   const [selectedSpace, setSelectedSpace] = useState(null);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
@@ -306,12 +335,48 @@ const MySpace = ({ActivePage,setActivePage}) => {
         </div>
         {/* Space Cards */}
         <div className="px-4 sm:px-6 lg:px-8 py-6 flex-1">
+          {feedbackBanner && (
+            <div
+              role="status"
+              className={`mb-4 rounded-2xl border px-4 py-3 flex items-start justify-between gap-3 text-xs sm:text-sm font-medium ${
+                feedbackBanner.type === "success"
+                  ? "bg-emerald-50 border-emerald-200 text-emerald-800"
+                  : "bg-red-50 border-red-200 text-red-800"
+              }`}
+            >
+              <div className="flex items-start gap-2.5">
+                {feedbackBanner.type === "success" ? (
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                ) : (
+                  <AlertTriangle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
+                )}
+                <span>{feedbackBanner.message}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setFeedbackBanner(null)}
+                aria-label="Dismiss notification"
+                className="p-1 rounded-lg hover:bg-black/5 cursor-pointer shrink-0"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          )}
+
           <h2 className="text-xl sm:text-2xl font-bold text-slate-900 mb-4">Listed Spaces</h2>
+          {spaces.length === 0 ? (
+            <div className="rounded-3xl border border-slate-200 bg-white p-10 text-center space-y-2">
+              <Building2 className="w-8 h-8 text-slate-300 mx-auto" />
+              <p className="text-sm font-bold text-slate-700">No active storage spaces</p>
+              <p className="text-xs text-slate-500">Click &ldquo;Add New Space&rdquo; to list your first storage space.</p>
+            </div>
+          ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4 sm:gap-5">
-            {spaces.map((space) => {
+            {spaces.map((space, idx) => {
+              const spaceId = space.id || space._id;
               const coverImage = space.images && space.images.length > 0
                 ? space.images[0].url
-                : space.image;
+                : space.image || null;
               const addressText = (space.street && space.city)
                 ? `${space.street}, ${space.city}`
                 : space.address;
@@ -322,19 +387,26 @@ const MySpace = ({ActivePage,setActivePage}) => {
               const durationText = (space.minDuration && space.maxDuration)
                 ? `${space.minDuration}-${space.maxDuration}`
                 : space.duration;
+              const isDeletingThis = deletingId === spaceId;
               return (
 
                 <div
-                  key={space.id || space._id}
+                  key={spaceId || `space-${idx}`}
                   className="cursor-pointer w-full overflow-hidden rounded-3xl bg-white border border-slate-200 shadow-sm hover:shadow-xl transition-all duration-300 hover:-translate-y-1 flex flex-col"
                 >
                   {/* Image */}
-                  <div className="relative h-40">
-                    <img
-                      src={coverImage}
-                      alt={space.title}
-                      className="w-full h-full object-cover"
-                    />
+                  <div className="relative h-40 bg-slate-100">
+                    {coverImage ? (
+                      <img
+                        src={coverImage}
+                        alt={space.title}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center text-slate-300">
+                        <Building2 className="w-10 h-10" />
+                      </div>
+                    )}
 
                     <div className="absolute inset-0 bg-linear-to-t from-black/50 via-transparent to-transparent" />
 
@@ -442,8 +514,21 @@ const MySpace = ({ActivePage,setActivePage}) => {
                         Edit
                       </button>
 
-                      <button className="w-12 rounded-xl border border-slate-200 flex items-center justify-center hover:bg-red-50 hover:text-red-600">
-                        <Trash2 className="w-5 h-5" />
+                      <button
+                        type="button"
+                        aria-label={`Delete ${space.title || "space"}`}
+                        disabled={!spaceId || Boolean(deletingId)}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          openDeleteModal(space);
+                        }}
+                        className="w-12 rounded-xl border border-slate-200 flex items-center justify-center hover:bg-red-50 hover:text-red-600 disabled:opacity-50 disabled:cursor-not-allowed transition cursor-pointer"
+                      >
+                        {isDeletingThis ? (
+                          <Loader2 className="w-4 h-4 animate-spin text-red-600" />
+                        ) : (
+                          <Trash2 className="w-5 h-5" />
+                        )}
                       </button>
                     </div>
                   </div>
@@ -451,6 +536,7 @@ const MySpace = ({ActivePage,setActivePage}) => {
               );
             })}
           </div>
+          )}
         </div>
       </div>
 
@@ -782,6 +868,116 @@ const MySpace = ({ActivePage,setActivePage}) => {
 
             </div>
 
+          </div>
+        </div>
+      )}
+
+      {/* Delete Space Confirmation Modal */}
+      {deleteTargetSpace && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="delete-space-title"
+          className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs"
+        >
+          <div className="relative w-full max-w-md bg-white rounded-3xl shadow-2xl overflow-hidden">
+            <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-red-50 text-red-600 flex items-center justify-center shrink-0">
+                  <Trash2 className="w-4.5 h-4.5" />
+                </div>
+                <h3
+                  id="delete-space-title"
+                  className="text-base sm:text-lg font-extrabold text-slate-900"
+                >
+                  Delete Space
+                </h3>
+              </div>
+              <button
+                type="button"
+                disabled={Boolean(deletingId)}
+                onClick={closeDeleteModal}
+                aria-label="Close delete confirmation"
+                className="p-2 rounded-full hover:bg-slate-100 text-slate-400 hover:text-slate-600 disabled:opacity-40 cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="p-6 space-y-4">
+              <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3.5 flex items-center gap-3">
+                {deleteTargetSpace.images?.[0]?.url || deleteTargetSpace.image ? (
+                  <img
+                    src={deleteTargetSpace.images?.[0]?.url || deleteTargetSpace.image}
+                    alt={deleteTargetSpace.title}
+                    className="w-14 h-14 rounded-xl object-cover shrink-0 bg-slate-200"
+                  />
+                ) : (
+                  <div className="w-14 h-14 rounded-xl bg-slate-200 text-slate-400 flex items-center justify-center shrink-0">
+                    <Building2 className="w-6 h-6" />
+                  </div>
+                )}
+                <div className="min-w-0">
+                  <p className="text-sm font-bold text-slate-900 truncate">
+                    {deleteTargetSpace.title || "Untitled Space"}
+                  </p>
+                  <p className="text-xs text-slate-500 truncate mt-0.5">
+                    {[deleteTargetSpace.category, deleteTargetSpace.city]
+                      .filter(Boolean)
+                      .join(" • ") || "Storage Space"}
+                  </p>
+                </div>
+              </div>
+
+              <p className="text-sm text-slate-700 leading-relaxed">
+                Are you sure you want to delete this storage space? This action
+                cannot be undone.
+              </p>
+
+              <p className="text-[11px] text-slate-500 bg-slate-50 border border-slate-200/70 rounded-xl px-3 py-2">
+                Historical booking and conversation records are preserved.
+                Spaces with active or confirmed bookings cannot be deleted.
+              </p>
+
+              {deleteModalError && (
+                <div
+                  role="alert"
+                  className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 flex items-start gap-2 text-xs text-red-800 font-medium"
+                >
+                  <AlertTriangle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
+                  <span>{deleteModalError}</span>
+                </div>
+              )}
+
+              <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-2 border-t border-slate-100">
+                <button
+                  type="button"
+                  disabled={Boolean(deletingId)}
+                  onClick={closeDeleteModal}
+                  className="w-full sm:w-auto px-4 py-2.5 min-h-[44px] rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-50 transition cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={Boolean(deletingId)}
+                  onClick={handleConfirmDelete}
+                  className="w-full sm:w-auto px-5 py-2.5 min-h-[44px] rounded-xl bg-red-600 hover:bg-red-700 disabled:bg-red-400 disabled:cursor-not-allowed text-white text-xs font-bold flex items-center justify-center gap-2 transition cursor-pointer"
+                >
+                  {deletingId ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      Deleting...
+                    </>
+                  ) : (
+                    <>
+                      <Trash2 className="w-4 h-4" />
+                      Delete Space
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       )}
